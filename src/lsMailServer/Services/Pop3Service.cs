@@ -83,9 +83,9 @@ namespace lsMailServer.Services
             };
 
             // Add SASL plain authentication.
-            var sasPlain = new AUTH_SASL_ServerMechanism_Plain(true);
-            sasPlain.Authenticate += async (s,eArgs) => { 
-                await AuthPlainAsync(eArgs, e.Session);
+            var sasPlain = new AUTH_SASL_Server_Plain(true);
+            sasPlain.AuthenticateAsync += (eArgs) => { 
+                return AuthPlainAsync(eArgs, e.Session);
             };
             e.Session.Authentications.Add(sasPlain.Name,sasPlain);
 
@@ -317,8 +317,13 @@ namespace lsMailServer.Services
                 _pop3Server.Stop();
             }            
 
+            var generalSettings = _configuration.GetSection("General").Get<GeneralSettings>() ?? new();
             var settings = _configuration.GetSection("Pop3Server").Get<Pop3ServerSettings>() ?? new();
 
+            if (generalSettings.ServerMode == ServerMode.AuthenticatedRelayOnly || generalSettings.ServerMode == ServerMode.Gateway) {
+                _logger.LogInformation("POP3 server not started because General:ServerMode is '{ServerMode}'.", generalSettings.ServerMode);
+                return Task.CompletedTask;
+            }
             if (!settings.Enabled) {
                 _logger.LogInformation("POP3 server is disabled in configuration.");
                 return Task.CompletedTask;

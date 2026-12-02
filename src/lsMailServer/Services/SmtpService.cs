@@ -1,13 +1,16 @@
 ﻿using lsMailServer.Configuration;
 using lsMailServer.RestApi;
+using LumiSoft.Net;
 using LumiSoft.Net.AUTH;
 using LumiSoft.Net.Log;
 using LumiSoft.Net.Mail;
 using LumiSoft.Net.SMTP;
+using LumiSoft.Net.SMTP.Client;
 using LumiSoft.Net.SMTP.Server;
 using LumiSoft.Net.TCP;
 using System.Net;
 using System.Text.Json;
+using System.Net.Sockets;
 
 namespace lsMailServer.Services
 {
@@ -27,6 +30,7 @@ namespace lsMailServer.Services
 
         private bool _validateSender;
         private bool _validateDkimSignature;
+        private ServerMode _serverMode = ServerMode.FullServer;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="SmtpService"/> class.
@@ -92,9 +96,9 @@ namespace lsMailServer.Services
             };
 
             // Add SASL plain authentication.
-            var sasPlain = new AUTH_SASL_ServerMechanism_Plain(true);
-            sasPlain.Authenticate += async (s,eArgs) => {
-                await AuthPlainAsync(eArgs, e.Session);
+            var sasPlain = new AUTH_SASL_Server_Plain(true);
+            sasPlain.AuthenticateAsync += (eArgs) => { 
+                return AuthPlainAsync(eArgs, e.Session);
             };
             e.Session.Authentications.Add(sasPlain.Name,sasPlain);
 
@@ -217,32 +221,39 @@ namespace lsMailServer.Services
         {
             try{
                 IPAddress remoteIP = eArgs.Session.RemoteEndPoint.Address;
-                
-                // Local domain, check if aaddress exists.
-                if (await _dbService.DomainExistsAsync(eArgs.MailFrom.Domain)) {
-                    if(!await _dbService.EmailAddressExistsAsync(eArgs.MailFrom.Mailbox)) {
-                        eArgs.Response = new (550, new (5, 1, 1), $"Sender address '{eArgs.MailFrom.Mailbox}' does not exist.");
 
-                        return;
-                    }
+                if(_serverMode == ServerMode.AuthenticatedRelayOnly && !eArgs.Session.IsAuthenticated) {
+                    eArgs.Response = new(530, new(5, 7, 0), "Authentication required.");
+                    return;
                 }
-                
-                if (eArgs.Session.AuthenticatedUserIdentity != null) {
-                    var user = await _dbService.GetUserAsync(eArgs.Session.AuthenticatedUserIdentity.Name);
-                    if (user != null) {
-                        // Check if the authenticated user is allowed to send as the envelope MAIL FROM address.
-                        var result = SendAsPolicy.Evaluate(eArgs.MailFrom.Mailbox, user.Value.EmailAddresses, user.Value.AllowedSendAs, null);
-                        if (!result.IsAllowed) {
-                            eArgs.Response = result.DenialResponse!;
+
+                if (_serverMode == ServerMode.FullServer || _serverMode == ServerMode.LocalOnly) {                
+                    // Local domain, check if aaddress exists.
+                    if (await _dbService.DomainExistsAsync(eArgs.MailFrom.Domain)) {
+                        if(!await _dbService.EmailAddressExistsAsync(eArgs.MailFrom.Mailbox)) {
+                            eArgs.Response = new (550, new (5, 1, 1), $"Sender address '{eArgs.MailFrom.Mailbox}' does not exist.");
 
                             return;
                         }
+                    }
+                
+                    if (eArgs.Session.AuthenticatedUserIdentity != null) {
+                        var user = await _dbService.GetUserAsync(eArgs.Session.AuthenticatedUserIdentity.Name);
+                        if (user != null) {
+                            // Check if the authenticated user is allowed to send as the envelope MAIL FROM address.
+                            var result = SendAsPolicy.Evaluate(eArgs.MailFrom.Mailbox, user.Value.EmailAddresses, user.Value.AllowedSendAs, null);
+                            if (!result.IsAllowed) {
+                                eArgs.Response = result.DenialResponse!;
 
-                        // Check user daily send qouta limit.
-                        if (user.Value.QuotaSentCountToday >= user.Value.QuotaMaxDailySends) {
-                            eArgs.Response = new (552,new SMTP_t_EnhancedStatusCode(5,5,2),"Daily sending quota exceeded. Please try again tomorrow.");
+                                return;
+                            }
+
+                            // Check user daily send qouta limit.
+                            if (user.Value.QuotaSentCountToday >= user.Value.QuotaMaxDailySends) {
+                                eArgs.Response = new (552,new SMTP_t_EnhancedStatusCode(5,5,2),"Daily sending quota exceeded. Please try again tomorrow.");
                             
-                            return;
+                                return;
+                            }
                         }
                     }
                 }
@@ -275,6 +286,19 @@ namespace lsMailServer.Services
         private async Task RcptToAsync(SMTP_e_RcptTo eArgs)
         {
             try {
+                if (_serverMode == ServerMode.AuthenticatedRelayOnly) {
+                    eArgs.Response = new SMTP_ServerResponse(250, new SMTP_t_EnhancedStatusCode(2,1,5), "Recipient ok.");
+
+                    return;
+                }
+
+                if (_serverMode == ServerMode.Gateway) {
+                    var relaySettings = _configuration.GetSection("SmtpRelay").Get<SmtpRelaySettings>() ?? new SmtpRelaySettings();
+                    eArgs.Response = await VerifyRecipientWithSmartHostAsync(eArgs.Session.From!, eArgs.RcptTo, relaySettings, CancellationToken.None);
+
+                    return;
+                }
+
                 // Check if the email exists and is domain and user is enabled
                 if (await _dbService.EmailAddressExistsAsync(eArgs.RcptTo.Mailbox)) {
                     var user = await _dbService.ResolveUserAsync(eArgs.RcptTo.Mailbox);
@@ -294,6 +318,11 @@ namespace lsMailServer.Services
                     eArgs.Response = new SMTP_ServerResponse(250, new SMTP_t_EnhancedStatusCode(2,1,5), "Recipient ok.");
                 }
                 else{
+                    if (_serverMode == ServerMode.LocalOnly) {
+                        eArgs.Response = new SMTP_ServerResponse(550, new SMTP_t_EnhancedStatusCode(5, 7, 1), "Relay access denied.");
+                        return;
+                    }
+
                     // Check if the domain exists and is enabled
                     if (await _dbService.DomainExistsAsync(eArgs.RcptTo.Domain)) {
                         eArgs.Response = new SMTP_ServerResponse(550, new SMTP_t_EnhancedStatusCode(5,1,1), "User unknown.");
@@ -409,16 +438,25 @@ namespace lsMailServer.Services
                 }
 
                 foreach(var recipient in eArgs.Session.To) {
-                    UserInfo? user = await _dbService.ResolveUserAsync(recipient.Mailbox);
-                    // Local user
-                    if (user != null) {
-                        await _mailStoreService.StoreMessageAsync(
-                            user.Value.UserName, 
-                            "Inbox", 
-                            eArgs.Stream, 
-                            [], 
-                            DateTime.Now,
-                            message);
+                    if (_serverMode == ServerMode.FullServer || _serverMode == ServerMode.LocalOnly) {
+                        UserInfo? user = await _dbService.ResolveUserAsync(recipient.Mailbox);
+                        // Local user
+                        if (user != null) {
+                            await _mailStoreService.StoreMessageAsync(
+                                user.Value.UserName, 
+                                "Inbox", 
+                                eArgs.Stream, 
+                                [], 
+                                DateTime.Now,
+                                message);
+
+                            continue;
+                        }
+                    }
+
+                    if (_serverMode == ServerMode.LocalOnly) {
+                        eArgs.Response = new(550, new(5, 7, 1), "Relay access denied.");
+                        return;
                     }
                     // External recipient (relay)
                     else {
@@ -470,6 +508,8 @@ namespace lsMailServer.Services
                 _smtpServer.Stop();
             }
 
+
+            var generalSettings = _configuration.GetSection("General").Get<GeneralSettings>() ?? new();
             var settings = _configuration.GetSection("SmtpServer").Get<SmtpServerSettings>() ?? new();
 
             if (!settings.Enabled) {
@@ -479,6 +519,7 @@ namespace lsMailServer.Services
 
             _validateSender = settings.EnableSenderValidation;
             _validateDkimSignature = settings.EnableDkimValidation;
+            _serverMode = generalSettings.ServerMode;
            
             var smtpEndpoints = new List<TCP_ServerEndpoint>();
             foreach(var listenEp in settings.ListenEndpoints) {
@@ -562,6 +603,70 @@ namespace lsMailServer.Services
 
         #endregion
 
+
+        /// <summary>
+        /// Performs a live SMTP recipient verification callout (EHLO -> MAIL FROM -> RCPT TO -> QUIT)
+        /// against the configured Smart Host and returns the downstream SMTP response.
+        /// </summary>
+        private async Task<SMTP_ServerResponse> VerifyRecipientWithSmartHostAsync(
+            SMTP_t_MailFrom mailFrom,
+            SMTP_t_RcptTo rcptTo,
+            SmtpRelaySettings relaySettings,
+            CancellationToken cancellationToken)
+        {
+            var smartHost = relaySettings.SmartHost;
+            if (smartHost == null || !smartHost.Enabled || string.IsNullOrWhiteSpace(smartHost.Host)) {
+                return new SMTP_ServerResponse(451, new (4, 3, 0), "Gateway smart host is not configured.");
+            }
+
+            string normalizedFrom = string.IsNullOrWhiteSpace(mailFrom.Mailbox) ? string.Empty : mailFrom.Mailbox.Trim();
+            string normalizedRcpt = rcptTo.Mailbox.Trim();
+
+            using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
+
+            try {
+                using var client = new SMTP_Client();
+                                
+                await client.ConnectAsync(
+                    null, 
+                    smartHost.Host, 
+                    smartHost.Port, 
+                    AddressFamily.Unspecified, 
+                    smartHost.TlsMode.Equals("Implicit", StringComparison.OrdinalIgnoreCase),
+                    null);
+                await client.EhloHeloAsync(relaySettings.HostName);
+
+                if (!string.IsNullOrWhiteSpace(smartHost.UserName) && !string.IsNullOrWhiteSpace(smartHost.Password)) {
+                    await client.AuthAsync(client.AuthGetStrongestMethod(smartHost.UserName, smartHost.Password));
+                }
+
+                // Replay original envelope sender (or <> for DSNs)
+                await client.MailFromAsync(normalizedFrom, -1);
+
+                // Probe target recipient
+                await client.RcptToAsync(normalizedRcpt);
+
+                // 250 / 251 accepted by Smart Host
+                var okResponse = new SMTP_ServerResponse(250, new (2, 1, 5), "Recipient OK");
+               
+                return okResponse;
+            }
+            catch (SMTP_ClientException smtpEx) {
+                // Pass through the exact SMTP status code (4xx or 5xx) and text from the Smart Host
+                return smtpEx.ServerResponse;
+            }
+            catch (Exception ex) {
+                _logger.LogWarning(
+                    ex,
+                    "Gateway Smart Host recipient check failed for '{RcptTo}' via {Host}:{Port}; returning 451 temporary failure.",
+                    normalizedRcpt,
+                    smartHost.Host,
+                    smartHost.Port);
+
+                return new SMTP_ServerResponse(451, new (4, 4, 1), "Downstream mail server temporarily unavailable.");
+            }
+        }
         
         #region method GetSessions
 

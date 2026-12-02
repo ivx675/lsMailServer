@@ -140,6 +140,12 @@ namespace lsMailServer.Configuration
     public sealed class GeneralSettings
     {
         /// <summary>
+        /// Gets or sets the operational role of the mail server instance, controlling inbound SMTP acceptance,
+        /// outbound relay permissions, recipient verification, and whether local mailbox services (IMAP/POP3) are active.
+        /// </summary>
+        public ServerMode ServerMode { get; set; } = ServerMode.FullServer;
+
+        /// <summary>
         /// Gets or sets the ordered list of upstream DNS resolver IP addresses used for MX, SPF, PTR, and DKIM queries.
         /// </summary>
         public List<IPAddress> DnsServers { get; set; } = new()

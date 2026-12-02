@@ -67,6 +67,41 @@
             Gets or sets user password.
             </summary>
         </member>
+        <member name="T:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken">
+            <summary>
+            Provides data for OAuth bearer token validation events.
+            </summary>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken.#ctor(System.String)">
+            <summary>
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken"/> class.
+            </summary>
+            <param name="token">
+            The OAuth bearer token supplied by the client.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="token"/> is <see langword="null"/>.
+            </exception>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken.Token">
+            <summary>
+            Gets the OAuth bearer token supplied by the client.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken.IsAuthenticated">
+            <summary>
+            Gets or sets a value indicating whether the token has been successfully validated.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken.UserName">
+            <summary>
+            Gets or sets the name of the authenticated user.
+            </summary>
+            <remarks>
+            This value should be populated when <see cref="P:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken.IsAuthenticated"/>
+            is set to <see langword="true"/>.
+            </remarks>
+        </member>
         <member name="T:LumiSoft.Net.AUTH.Auth_HttpDigest">
             <summary>
             Implements http digest access authentication. Defined in RFC 2617.
@@ -328,218 +363,330 @@
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client">
             <summary>
-            This base class for client SASL authentication mechanisms. Defined in RFC 4422.
+            Represents the base class for client-side SASL authentication mechanisms.
             </summary>
+            <remarks>
+            SASL authentication mechanisms are defined by RFC 4422.
+            </remarks>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client.#ctor">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client"/> class.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="serverResponse">Server sent SASL response.</param>
-            <returns>Returns challenge request what must be sent to server.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>serverResponse</b> is null reference.</exception>
-            <exception cref="T:System.InvalidOperationException">Is raised when this method is called when authentication is completed.</exception>
+            <param name="serverResponse">
+            The SASL response received from the server.
+            </param>
+            <returns>
+            A task whose result contains the response that must be sent to the server.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="serverResponse"/> is <see langword="null"/>
+            and the current authentication state requires a server response.
+            </exception>
+            <exception cref="T:System.InvalidOperationException">
+            Thrown when authentication has already completed.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client.Name">
             <summary>
-            Gets IANA-registered SASL authentication mechanism name.
+            Gets the IANA-registered SASL authentication mechanism name.
             </summary>
-            <remarks>The registered list is available from: http://www.iana.org/assignments/sasl-mechanisms .</remarks>
+            <remarks>
+            The registered list is available at:
+            https://www.iana.org/assignments/sasl-mechanisms
+            </remarks>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client.UserName">
             <summary>
-            Gets user login name.
+            Gets the authentication identity used by this mechanism.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client.SupportsInitialResponse">
             <summary>
-            Gets if the authentication method supports SASL client "inital response".
+            Gets a value indicating whether the mechanism supports an initial client response.
             </summary>
+            <remarks>
+            When this property returns <see langword="true"/>, the client may send
+            an authentication response together with the initial AUTHENTICATE command,
+            avoiding an additional challenge-response round trip.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_CramMd5">
             <summary>
-            Implements "CRAM-MD5" authenticaiton.
+            Implements the SASL "CRAM-MD5" authentication mechanism as defined in RFC 2195.
             </summary>
+            <remarks>
+            CRAM-MD5 uses an HMAC-MD5 challenge-response exchange and does not transmit
+            the password in clear text.
+            </remarks>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_CramMd5.#ctor(System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_CramMd5"/> class.
             </summary>
-            <param name="userName">User login name.</param>
-            <param name="password">User password.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>userName</b> or <b>password</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is raised when any of the arguments has invalid value.</exception>
+            <param name="userName">
+            The authentication identity.
+            </param>
+            <param name="password">
+            The user's password.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="userName"/> or <paramref name="password"/> is
+            <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="userName"/> is empty.
+            </exception>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_CramMd5.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_CramMd5.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="serverResponse">Server sent SASL response.</param>
-            <returns>Returns challenge request what must be sent to server.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>serverResponse</b> is null reference.</exception>
-            <exception cref="T:System.InvalidOperationException">Is raised when this method is called when authentication is completed.</exception>
+            <param name="serverResponse">
+            The SASL challenge received from the server.
+            </param>
+            <returns>
+            A task whose result contains the response that must be sent to the server.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="serverResponse"/> is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.InvalidOperationException">
+            Thrown when authentication has already completed.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_CramMd5.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_CramMd5.Name">
             <summary>
-            Returns always "LOGIN".
+            Gets the SASL mechanism name.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_CramMd5.UserName">
             <summary>
-            Gets user login name.
+            Gets the authentication identity used by this mechanism.
             </summary>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_DigestMd5">
             <summary>
-            Implements "DIGEST-MD5" authenticaiton.
+            Implements the SASL "DIGEST-MD5" authentication mechanism as defined in RFC 2831.
             </summary>
+            <remarks>
+            DIGEST-MD5 uses a challenge-response exchange and avoids transmitting the
+            password in clear text.
+            </remarks>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_DigestMd5.#ctor(System.String,System.String,System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_DigestMd5"/> class.
             </summary>
-            <param name="protocol">Protocol name. For example: SMTP.</param>
-            <param name="server">Remote server name or IP address.</param>
-            <param name="userName">User login name.</param>
-            <param name="password">User password.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>protocol</b>,<b>server</b>,<b>userName</b> or <b>password</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is raised when any of the arguments has invalid value.</exception>
+            <param name="protocol">
+            The application protocol name, for example "SMTP", "IMAP", or "POP3".
+            </param>
+            <param name="server">
+            The remote server host name or IP address.
+            </param>
+            <param name="userName">
+            The authentication identity.
+            </param>
+            <param name="password">
+            The user's password.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="protocol"/>, <paramref name="server"/>,
+            <paramref name="userName"/>, or <paramref name="password"/> is
+            <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="protocol"/>, <paramref name="server"/>,
+            or <paramref name="userName"/> is empty.
+            </exception>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_DigestMd5.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_DigestMd5.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="serverResponse">Server sent SASL response.</param>
-            <returns>Returns challenge request what must be sent to server.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>serverResponse</b> is null reference.</exception>
-            <exception cref="T:System.InvalidOperationException">Is raised when this method is called when authentication is completed.</exception>
+            <param name="serverResponse">
+            The SASL challenge received from the server.
+            </param>
+            <returns>
+            A task whose result contains the response that must be sent to the server.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="serverResponse"/> is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.InvalidOperationException">
+            Thrown when authentication has already completed.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_DigestMd5.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_DigestMd5.Name">
             <summary>
-            Returns always "DIGEST-MD5".
+            Gets the SASL mechanism name.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_DigestMd5.UserName">
             <summary>
-            Gets user login name.
+            Gets the authentication identity used by this mechanism.
             </summary>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login">
             <summary>
-            Implements "LOGIN" authenticaiton.
+            Implements the SASL "LOGIN" authentication mechanism.
             </summary>
+            <remarks>
+            LOGIN is a widely supported authentication mechanism that exchanges the
+            user name and password in separate authentication steps.
+            </remarks>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login.#ctor(System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login"/> class.
             </summary>
-            <param name="userName">User login name.</param>
-            <param name="password">User password.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>userName</b> or <b>password</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is raised when any of the arguments has invalid value.</exception>
+            <param name="userName">
+            The authentication identity.
+            </param>
+            <param name="password">
+            The user's password.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="userName"/> or <paramref name="password"/>
+            is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="userName"/> is empty.
+            </exception>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="serverResponse">Server sent SASL response.</param>
-            <returns>Returns challenge request what must be sent to server.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>serverResponse</b> is null reference.</exception>
-            <exception cref="T:System.InvalidOperationException">Is raised when this method is called when authentication is completed.</exception>
+            <param name="serverResponse">
+            The SASL challenge received from the server.
+            </param>
+            <returns>
+            A task whose result contains the response that must be sent to the server.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="serverResponse"/> is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.InvalidOperationException">
+            Thrown when authentication has already completed.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login.Name">
             <summary>
-            Returns always "LOGIN".
+            Gets the SASL mechanism name.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login.UserName">
             <summary>
-            Gets user login name.
+            Gets the authentication identity used by this mechanism.
             </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Login.SupportsInitialResponse">
+            <summary>
+            Gets a value indicating whether the mechanism supports an initial client response.
+            </summary>
+            <remarks>
+            The LOGIN mechanism can transmit the user name as part of the initial
+            authentication request, allowing the server to skip the user name
+            challenge and reducing the number of authentication round trips.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm">
             <summary>
-            Implements NTLM authentication.
+            Implements the SASL "NTLM" authentication mechanism.
             </summary>
+            <remarks>
+            NTLM is retained primarily for compatibility with legacy systems.
+            Modern deployments should prefer stronger authentication mechanisms when
+            available.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType1">
             <summary>
-            This class represents NTLM type 1 message.
+            Represents an NTLM Type 1 negotiation message.
             </summary>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType1.#ctor(System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType1"/> class.
             </summary>
-            <param name="domain">Domain name.</param>
-            <param name="host">Host name.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>domain</b> or <b>host</b> is null reference.</exception>
+            <param name="domain">The Windows domain name.</param>
+            <param name="host">The client host name.</param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="domain"/> or <paramref name="host"/>
+            is <see langword="null"/>.
+            </exception>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType1.ToByte">
             <summary>
-            Converts this to binary NTML type 1 message.
+            Converts this instance to a binary NTLM Type 1 message.
             </summary>
-            <returns>Returns this as binary NTML type 1 message.</returns>
+            <returns>
+            A binary NTLM Type 1 message.
+            </returns>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType2">
             <summary>
-            This class represents NTLM type 2 message.
+            Represents an NTLM Type 2 challenge message.
             </summary>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType2.#ctor(System.Byte[])">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType2"/> class.
             </summary>
-            <param name="nonce">NTLM 8 byte nonce.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>nonce</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is raised when any of the arguments has invalid value.</exception>
+            <param name="nonce">
+            The 8-byte NTLM challenge nonce.
+            </param>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType2.Parse(System.Byte[])">
             <summary>
-            Parses NTLM type 2 message.
+            Parses an NTLM Type 2 challenge message.
             </summary>
-            <param name="data">NTLM type 2 message.</param>
-            <returns>Returns parsed NTLM type 2 message.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>data</b> is null reference.</exception>
+            <param name="data">
+            The binary NTLM Type 2 message.
+            </param>
+            <returns>
+            The parsed NTLM Type 2 message.
+            </returns>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType2.Nonce">
             <summary>
-            Gets nonce.
+            Gets the server challenge nonce.
             </summary>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType3">
             <summary>
-            This class represents NTLM type 3 message.
+            Represents an NTLM Type 3 authentication message.
             </summary>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType3.#ctor(System.String,System.String,System.String,System.Byte[],System.Byte[])">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType3"/> class.
             </summary>
             <param name="domain">Domain name.</param>
             <param name="user">User name.</param>
@@ -550,197 +697,305 @@
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.MessageType3.ToByte">
             <summary>
-            Converts this to binary NTML type 3 message.
+            Converts this instance to a binary NTLM Type 3 message.
             </summary>
-            <returns>Returns this as binary NTML type 3 message.</returns>
+            <returns>
+            A binary NTLM Type 3 message.
+            </returns>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.NTLM_Utils">
             <summary>
-            This class provides NTLM related utility methods.
+            Provides NTLM-related utility methods.
             </summary>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.NTLM_Utils.CalculateLM(System.Byte[],System.String)">
             <summary>
-            Calculates NTLM NT response.
+            Calculates the NTLM LM response.
             </summary>
-            <param name="nonce">Server nonce.</param>
-            <param name="password">Password.</param>
-            <returns>Returns NTLM NT response.</returns>
+            <param name="nonce">
+            The server challenge nonce.
+            </param>
+            <param name="password">
+            The user's password.
+            </param>
+            <returns>
+            The NTLM LM response.
+            </returns>
             <exception cref="T:System.ArgumentNullException">Is raised when <b>nonce</b> or <b>password</b> is null reference.</exception>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.NTLM_Utils.CalculateNT(System.Byte[],System.String)">
             <summary>
-            Calculates NTLM LM response.
+            Calculates the NTLM NT response.
             </summary>
-            <param name="nonce">Server nonce.</param>
-            <param name="password">Password.</param>
-            <returns>Returns NTLM LM response.</returns>
+            <param name="nonce">
+            The server challenge nonce.
+            </param>
+            <param name="password">
+            The user's password.
+            </param>
+            <returns>
+            The NTLM NT response.
+            </returns>
             <exception cref="T:System.ArgumentNullException">Is raised when <b>nonce</b> or <b>password</b> is null reference.</exception>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.#ctor(System.String,System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm"/> class.
             </summary>
-            <param name="domain">Domain name.</param>
-            <param name="userName">User login name.</param>
-            <param name="password">Password.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>domain</b>,<b>userName</b> or <b>passowrd</b> is null reference.</exception>
+            <param name="domain">
+            The Windows domain name.
+            </param>
+            <param name="userName">
+            The user name.
+            </param>
+            <param name="password">
+            The user's password.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="domain"/>,
+            <paramref name="userName"/>, or
+            <paramref name="password"/> is
+            <see langword="null"/>.
+            </exception>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="serverResponse">Server sent SASL response.</param>
-            <returns>Returns challenge request what must be sent to server.</returns>
-            <exception cref="T:System.InvalidOperationException">Is raised when this method is called when authentication is completed.</exception>
+            <param name="serverResponse">
+            The SASL challenge received from the server.
+            </param>
+            <returns>
+            A task whose result contains the response that must be sent to the server.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="serverResponse"/> is required by the current
+            authentication state and is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.InvalidOperationException">
+            Thrown when authentication has already completed.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.Name">
             <summary>
-            Returns always "NTLM".
+            Gets the SASL mechanism name.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.UserName">
             <summary>
-            Gets user login name.
+            Gets the authentication identity used by this mechanism.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Ntlm.SupportsInitialResponse">
             <summary>
-            Gets if the authentication method supports SASL client "inital response".
+            Gets a value indicating whether the mechanism supports an initial client response.
             </summary>
+            <remarks>
+            NTLM sends the Type 1 negotiation message as part of the initial
+            authentication request.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain">
             <summary>
-            Implements "PLAIN" authenticaiton.
+            Implements the SASL "PLAIN" authentication mechanism as defined in RFC 4616.
             </summary>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain.#ctor(System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain"/> class.
             </summary>
-            <param name="userName">User login name.</param>
-            <param name="password">User password.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>userName</b> or <b>password</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is raised when any of the arguments has invalid value.</exception>
+            <param name="userName">
+            The authentication identity.
+            </param>
+            <param name="password">
+            The user's password.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="userName"/> or <paramref name="password"/> is
+            <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="userName"/> is empty.
+            </exception>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="serverResponse">Server sent SASL response.</param>
-            <returns>Returns challenge request what must be sent to server.</returns>
-            <exception cref="T:System.InvalidOperationException">Is raised when this method is called when authentication is completed.</exception>
+            <param name="serverResponse">
+            The SASL response received from the server.
+            </param>
+            <returns>
+            A task whose result contains the response that must be sent to the server.
+            </returns>
+            <exception cref="T:System.InvalidOperationException">
+            Thrown when authentication has already completed.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain.Name">
             <summary>
-            Returns always "PLAIN".
+            Gets the SASL mechanism name.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain.UserName">
             <summary>
-            Gets user login name.
+            Gets the authentication identity used by this mechanism.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_Plain.SupportsInitialResponse">
             <summary>
-            Gets if the authentication method supports SASL client "inital response".
+            Gets a value indicating whether the mechanism supports an initial client response.
             </summary>
+            <remarks>
+            The PLAIN mechanism can transmit credentials as part of the initial
+            authentication request, avoiding an additional challenge-response round trip.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth">
             <summary>
-            This class implements <b>XOAUTH</b> authentication.
+            Implements the SASL "XOAUTH" authentication mechanism.
             </summary>
+            <remarks>
+            XOAUTH is a legacy OAuth-based SASL mechanism that authenticates using a
+            pre-generated OAuth authentication string.
+            </remarks>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth.#ctor(System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth"/> class.
             </summary>
-            <param name="userName">User login name.</param>
-            <param name="authString">OAUTH authentication string.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>userName</b> or <b>authString</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is riased when any of the arguments has invalid value.</exception>
+            <param name="userName">
+            The authentication identity.
+            </param>
+            <param name="authString">
+            The OAuth authentication string.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="userName"/> or <paramref name="authString"/>
+            is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="userName"/> or <paramref name="authString"/>
+            is empty.
+            </exception>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="serverResponse">Server sent SASL response.</param>
-            <returns>Returns challenge request what must be sent to server or null if authentication has completed.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>serverResponse</b> is null reference.</exception>
-            <exception cref="T:System.InvalidOperationException">Is raised when this method is called when authentication is completed.</exception>
+            <param name="serverResponse">
+            The SASL response received from the server. This parameter is ignored by
+            the XOAUTH mechanism.
+            </param>
+            <returns>
+            A task whose result contains the initial XOAUTH authentication response.
+            </returns>
+            <exception cref="T:System.InvalidOperationException">
+            Thrown when authentication has already completed.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth.Name">
             <summary>
-            Returns always "LOGIN".
+            Gets the SASL mechanism name.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth.UserName">
             <summary>
-            Gets user login name.
+            Gets the authentication identity used by this mechanism.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth.SupportsInitialResponse">
             <summary>
-            Returns always true, because XOAUTH authentication method supports SASL client "inital response".
+            Gets a value indicating whether the mechanism supports an initial client response.
             </summary>
+            <remarks>
+            XOAUTH sends the authentication data as part of the initial authentication
+            request and therefore does not require an additional challenge-response
+            round trip.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2">
             <summary>
-            This class implements <b>XOAUTH2</b> authentication.
+            Implements the SASL "XOAUTH2" authentication mechanism.
             </summary>
+            <remarks>
+            XOAUTH2 is a non-standard OAuth-based SASL mechanism commonly used by
+            mail servers and clients to authenticate using OAuth access tokens.
+            </remarks>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2.#ctor(System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2"/> class.
             </summary>
-            <param name="userName">User login name.</param>
-            <param name="accessToken">The access Token.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>userName</b> or <b>accessToken</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is raised when any of the arguments has invalid value.</exception>
+            <param name="userName">
+            The authentication identity.
+            </param>
+            <param name="accessToken">
+            The OAuth access token.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="userName"/> or <paramref name="accessToken"/>
+            is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="userName"/> or <paramref name="accessToken"/>
+            is empty.
+            </exception>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="serverResponse">Server sent SASL response.</param>
-            <returns>Returns challenge request what must be sent to server or null if authentication has completed.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>serverResponse</b> is null reference.</exception>
-            <exception cref="T:System.InvalidOperationException">Is raised when this method is called when authentication is completed.</exception>
+            <param name="serverResponse">
+            The SASL response received from the server. This parameter is ignored by
+            the XOAUTH2 mechanism.
+            </param>
+            <returns>
+            A task whose result contains the initial XOAUTH2 authentication response.
+            </returns>
+            <exception cref="T:System.InvalidOperationException">
+            Thrown when authentication has already completed.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2.Name">
             <summary>
-            Returns always "LOGIN".
+            Gets the SASL mechanism name.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2.UserName">
             <summary>
-            Gets user login name.
+            Gets the authentication identity used by this mechanism.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Client_XOAuth2.SupportsInitialResponse">
             <summary>
-            Returns always true, because XOAUTH2 authentication method supports SASL client "inital response".
+            Gets a value indicating whether the mechanism supports an initial client response.
             </summary>
+            <remarks>
+            XOAUTH2 sends the access token as part of the initial authentication
+            request and therefore does not require an additional challenge-response
+            round trip.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_DigestMD5_Challenge">
             <summary>
@@ -962,322 +1217,475 @@
             Gets authorization ID. Value null means not specified.
             </summary>
         </member>
-        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism">
+        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Server">
             <summary>
-            This base class for server SASL authentication mechanisms.
+            Represents the base class for server-side SASL authentication mechanisms.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.#ctor">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server.#ctor">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Server"/> class.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.Reset">
-            <summary>
-            Resets any authentication state data.
-            </summary>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.Continue(System.Byte[])">
-            <summary>
-            Continues authentication process.
-            </summary>
-            <param name="clientResponse">Client sent SASL response.</param>
-            <returns>Returns challenge response what must be sent to client or null if authentication has completed.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>clientRespone</b> is null reference.</exception>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.IsCompleted">
-            <summary>
-            Gets if the authentication exchange has completed.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.IsAuthenticated">
-            <summary>
-            Gets if user has authenticated sucessfully.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.Name">
-            <summary>
-            Gets IANA-registered SASL authentication mechanism name.
-            </summary>
-            <remarks>The registered list is available from: http://www.iana.org/assignments/sasl-mechanisms .</remarks>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.RequireSSL">
-            <summary>
-            Gets if specified SASL mechanism is available only to SSL connection.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.UserName">
-            <summary>
-            Gets user login name.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism.Tags">
-            <summary>
-            Gets user data items collection.
-            </summary>
-            <exception cref="T:System.ObjectDisposedException">Is raised when this object is disposed and this property is accessed.</exception>
-        </member>
-        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5">
-            <summary>
-            Implements "CRAM-MD5" authenticaiton. Defined in RFC 2195.
-            </summary>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.#ctor(System.Boolean)">
-            <summary>
-            Default constructor.
-            </summary>
-            <param name="requireSSL">Specifies if this mechanism is available to SSL connections only.</param>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.Reset">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server.Reset">
             <summary>
             Resets any authentication state data.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="clientResponse">Client sent SASL response.</param>
-            <returns>Retunrns challenge response what must be sent to client or null if authentication has completed.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>clientResponse</b> is null reference.</exception>
+            <param name="clientResponse">
+            The SASL response received from the client.
+            </param>
+            <returns>
+            A task whose result contains the challenge that must be sent to the client,
+            or <see langword="null"/> if authentication has completed.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="clientResponse"/> is <see langword="null"/>.
+            </exception>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.HmacMd5(System.String,System.String)">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server.IsCompleted">
             <summary>
-            Calculates keyed md5 hash from specifieed text and with specified hash key.
-            </summary>
-            <param name="hashKey">MD5 key.</param>
-            <param name="text">Text to hash.</param>
-            <returns>Returns MD5 hash.</returns>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.IsCompleted">
-            <summary>
-            Gets if the authentication exchange has completed.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.IsAuthenticated">
-            <summary>
-            Gets if user has authenticated sucessfully.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.Name">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server.IsAuthenticated">
             <summary>
-            Returns always "CRAM-MD5".
+            Gets a value indicating whether the user has been authenticated successfully.
             </summary>
         </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.RequireSSL">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server.Name">
             <summary>
-            Gets if specified SASL mechanism is available only to SSL connection.
+            Gets the IANA-registered SASL authentication mechanism name.
+            </summary>
+            <remarks>
+            The registered list is available at:
+            https://www.iana.org/assignments/sasl-mechanisms
+            </remarks>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server.RequiresSecureConnection">
+            <summary>
+            Gets a value indicating whether this SASL mechanism requires a secure connection.
+            </summary>
+            <remarks>
+            Authentication using this mechanism is permitted only when the session is
+            protected by TLS or another secure transport.
+            </remarks>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server.UserName">
+            <summary>
+            Gets the authenticated user name.
             </summary>
         </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.UserName">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server.Tags">
             <summary>
-            Gets user login name.
+            Gets the collection of user-defined data items associated with the authentication session.
             </summary>
         </member>
-        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.GetUserInfo">
+        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5">
             <summary>
-            Is called when authentication mechanism needs to get user info to complete atuhentication.
+            Implements the SASL "CRAM-MD5" authentication mechanism as defined in RFC 2195.
             </summary>
+            <remarks>
+            CRAM-MD5 uses a challenge-response exchange based on HMAC-MD5 and does not
+            transmit the user's password in clear text.
+            </remarks>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_CramMd5.OnGetUserInfo(System.String)">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.#ctor(System.Boolean)">
             <summary>
-            Raises <b>GetUserInfo</b> event.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5"/> class.
             </summary>
-            <param name="userName">User name.</param>
-            <returns>Returns specified user info.</returns>
+            <param name="requiresSecureConnection">
+            Specifies whether this mechanism is available only over a secure connection.
+            </param>
         </member>
-        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5">
-            <summary>
-            Implements "DIGEST-MD5" authenticaiton. Defined in RFC 2831.
-            </summary>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.#ctor(System.Boolean)">
-            <summary>
-            Default constructor.
-            </summary>
-            <param name="requireSSL">Specifies if this mechanism is available to SSL connections only.</param>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.Reset">
-            <summary>
-            Resets any authentication state data.
-            </summary>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.Continue(System.Byte[])">
-            <summary>
-            Continues authentication process.
-            </summary>
-            <param name="clientResponse">Client sent SASL response.</param>
-            <returns>Retunrns challenge response what must be sent to client or null if authentication has completed.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>clientResponse</b> is null reference.</exception>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.IsCompleted">
-            <summary>
-            Gets if the authentication exchange has completed.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.IsAuthenticated">
-            <summary>
-            Gets if user has authenticated sucessfully.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.Name">
-            <summary>
-            Returns always "DIGEST-MD5".
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.RequireSSL">
-            <summary>
-            Gets if specified SASL mechanism is available only to SSL connection.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.Realm">
-            <summary>
-            Gets or sets realm value.
-            </summary>
-            <remarks>Normally this is host or domain name.</remarks>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.UserName">
-            <summary>
-            Gets user login name.
-            </summary>
-        </member>
-        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.GetUserInfo">
-            <summary>
-            Is called when authentication mechanism needs to get user info to complete atuhentication.
-            </summary>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_DigestMd5.OnGetUserInfo(System.String)">
-            <summary>
-            Raises <b>GetUserInfo</b> event.
-            </summary>
-            <param name="userName">User name.</param>
-            <returns>Returns specified user info.</returns>
-        </member>
-        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login">
-            <summary>
-            Implements "LOGIN" authenticaiton.
-            </summary>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.#ctor(System.Boolean)">
-            <summary>
-            Default constructor.
-            </summary>
-            <param name="requireSSL">Specifies if this mechanism is available to SSL connections only.</param>
-        </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.Reset">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.Reset">
             <summary>
             Resets any authentication state data.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="clientResponse">Client sent SASL response.</param>
-            <returns>Retunrns challenge response what must be sent to client or null if authentication has completed.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>clientResponse</b> is null reference.</exception>
+            <param name="clientResponse">
+            The SASL response received from the client.
+            </param>
+            <returns>
+            A task whose result contains the challenge that must be sent to the client,
+            or <see langword="null"/> if authentication has completed.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="clientResponse"/> is <see langword="null"/>.
+            </exception>
         </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.IsCompleted">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.HmacMd5(System.String,System.String)">
             <summary>
-            Gets if the authentication exchange has completed.
+            Computes an HMAC-MD5 hash for the specified text using the specified key.
             </summary>
+            <param name="hashKey">
+            The key used to compute the HMAC-MD5 hash.
+            </param>
+            <param name="text">
+            The text to hash.
+            </param>
+            <returns>
+            The computed HMAC-MD5 hash value.
+            </returns>
         </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.IsAuthenticated">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.IsCompleted">
             <summary>
-            Gets if user has authenticated sucessfully.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.Name">
-            <summary>
-            Returns always "LOGIN".
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.RequireSSL">
-            <summary>
-            Gets if specified SASL mechanism is available only to SSL connection.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.UserName">
-            <summary>
-            Gets user login name.
-            </summary>
-        </member>
-        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.Authenticate">
-            <summary>
-            Is called when authentication mechanism needs to authenticate specified user.
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Login.OnAuthenticate(System.String,System.String,System.String)">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.IsAuthenticated">
             <summary>
-            Raises <b>Authenticate</b> event.
+            Gets a value indicating whether the user has been authenticated successfully.
             </summary>
-            <param name="authorizationID">Authorization ID.</param>
-            <param name="userName">User name.</param>
-            <param name="password">Password.</param>
-            <returns>Returns authentication result.</returns>
         </member>
-        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.Name">
+            <summary>
+            Gets the SASL mechanism name.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.RequiresSecureConnection">
+            <summary>
+            Gets a value indicating whether this SASL mechanism requires a secure connection.
+            </summary>
+            <remarks>
+            Authentication using this mechanism is permitted only when the session is
+            protected by TLS or another secure transport.
+            </remarks>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.UserName">
+            <summary>
+            Gets the name of the authenticated user.
+            </summary>
+        </member>
+        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_Server_CramMd5.GetUserInfoAsync">
+            <summary>
+            Occurs when the authentication mechanism requires user information in order
+            to validate the client's response.
+            </summary>
+            <remarks>
+            The event handler should populate the supplied
+            <see cref="T:LumiSoft.Net.AUTH.AUTH_e_UserInfo"/> instance with the requested user information.
+            </remarks>
+        </member>
+        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5">
+             <summary>
+             Implements the SASL "DIGEST-MD5" authentication mechanism as defined in RFC 2831.
+             </summary>
+             <remarks>
+             DIGEST-MD5 uses a challenge-response exchange and avoids transmitting the
+             user's password in clear text.
+            
+             This mechanism is retained for compatibility with legacy clients and
+             servers but is considered obsolete for new deployments.
+             </remarks>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.#ctor(System.Boolean)">
+            <summary>
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5"/> class.
+            </summary>
+            <param name="requiresSecureConnection">
+            Specifies whether this mechanism is available only over a secure connection.
+            </param>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.Reset">
+            <summary>
+            Resets any authentication state data.
+            </summary>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.ContinueAsync(System.Byte[])">
+            <summary>
+            Continues the authentication process asynchronously.
+            </summary>
+            <param name="clientResponse">
+            The SASL response received from the client.
+            </param>
+            <returns>
+            A task whose result contains the challenge that must be sent to the client,
+            or <see langword="null"/> if authentication has completed.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="clientResponse"/> is <see langword="null"/>.
+            </exception>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.IsCompleted">
+            <summary>
+            Gets a value indicating whether the authentication exchange has completed.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.IsAuthenticated">
+            <summary>
+            Gets a value indicating whether the user has been authenticated successfully.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.Name">
+            <summary>
+            Gets the SASL mechanism name.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.RequiresSecureConnection">
+            <summary>
+            Gets a value indicating whether this SASL mechanism requires a secure connection.
+            </summary>
+            <remarks>
+            Authentication using this mechanism is permitted only when the session is
+            protected by TLS or another secure transport.
+            </remarks>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.Realm">
+            <summary>
+            Gets or sets the authentication realm.
+            </summary>
+            <remarks>
+            Typically this is the host name or domain name presented to the client
+            during authentication.
+            </remarks>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.UserName">
+            <summary>
+            Gets the name of the authenticated user.
+            </summary>
+        </member>
+        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_Server_DigestMd5.GetUserInfoAsync">
+            <summary>
+            Occurs when the authentication mechanism requires user information in order
+            to validate the client's response.
+            </summary>
+            <remarks>
+            The event handler should populate the supplied
+            <see cref="T:LumiSoft.Net.AUTH.AUTH_e_UserInfo"/> instance with the requested user information.
+            </remarks>
+        </member>
+        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login">
+            <summary>
+            Implements the SASL "LOGIN" authentication mechanism.
+            </summary>
+            <remarks>
+            The LOGIN mechanism is widely supported but is not standardized by an RFC.
+            User name and password are exchanged in separate authentication steps.
+            </remarks>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.#ctor(System.Boolean)">
+            <summary>
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login"/> class.
+            </summary>
+            <param name="requiresSecureConnection">
+            Specifies whether this mechanism is available only over a secure connection.
+            </param>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.Reset">
+            <summary>
+            Resets any authentication state data.
+            </summary>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.ContinueAsync(System.Byte[])">
+            <summary>
+            Continues the authentication process asynchronously.
+            </summary>
+            <param name="clientResponse">
+            The SASL response received from the client.
+            </param>
+            <returns>
+            A task whose result contains the challenge that must be sent to the client,
+            or <see langword="null"/> if authentication has completed.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="clientResponse"/> is <see langword="null"/>.
+            </exception>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.IsCompleted">
+            <summary>
+            Gets a value indicating whether the authentication exchange has completed.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.IsAuthenticated">
+            <summary>
+            Gets a value indicating whether the user has been authenticated successfully.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.Name">
+            <summary>
+            Gets the SASL mechanism name.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.RequiresSecureConnection">
+            <summary>
+            Gets a value indicating whether this SASL mechanism requires a secure connection.
+            </summary>
+            <remarks>
+            Authentication using this mechanism is permitted only when the session is
+            protected by TLS or another secure transport.
+            </remarks>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.UserName">
+            <summary>
+            Gets the name of the authenticated user.
+            </summary>
+        </member>
+        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_Server_Login.AuthenticateAsync">
+            <summary>
+            Occurs when the authentication mechanism needs to validate the credentials
+            supplied by the client.
+            </summary>
+            <remarks>
+            The event handler should set the authentication result in the provided
+            <see cref="T:LumiSoft.Net.AUTH.AUTH_e_Authenticate"/> instance.
+            </remarks>
+        </member>
+        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer">
+            <summary>
+            Implements the SASL "OAUTHBEARER" authentication mechanism as defined in RFC 7628.
+            </summary>
+            <remarks>
+            Authentication is performed by validating an OAuth 2.0 bearer token
+            supplied by the client.
+            </remarks>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.#ctor(System.Boolean)">
+            <summary>
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer"/> class.
+            </summary>
+            <param name="requiresSecureConnection">
+            Specifies whether this mechanism is available only over a secure connection.
+            </param>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.Reset">
+            <summary>
+            Resets any authentication state data.
+            </summary>
+        </member>
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.ContinueAsync(System.Byte[])">
+            <summary>
+            Continues the authentication process asynchronously.
+            </summary>
+            <param name="clientResponse">
+            The SASL response received from the client.
+            </param>
+            <returns>
+            A task whose result contains the challenge that must be sent to the client,
+            or <see langword="null"/> if authentication has completed.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="clientResponse"/> is <see langword="null"/>.
+            </exception>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.IsCompleted">
+            <summary>
+            Gets a value indicating whether the authentication exchange has completed.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.IsAuthenticated">
+            <summary>
+            Gets a value indicating whether the user has been authenticated successfully.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.Name">
+            <summary>
+            Gets the SASL mechanism name.
+            </summary>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.RequiresSecureConnection">
+            <summary>
+            Gets a value indicating whether this SASL mechanism requires a secure connection.
+            </summary>
+            <remarks>
+            Authentication using this mechanism is permitted only when the session is
+            protected by TLS or another secure transport.
+            </remarks>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.UserName">
+            <summary>
+            Gets the name of the authenticated user.
+            </summary>
+        </member>
+        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_Server_OAuthBearer.ValidateTokenAsync">
+            <summary>
+            Occurs when the authentication mechanism needs to validate an OAuth bearer token.
+            </summary>
+            <remarks>
+            The event handler should validate the supplied token and populate
+            the authentication result in the provided
+            <see cref="T:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken"/> instance.
+            </remarks>
+        </member>
+        <member name="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain">
             <summary>
             Implements "PLAIN" authenticaiton. Defined in RFC 4616.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.#ctor(System.Boolean)">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.#ctor(System.Boolean)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain"/> class.
             </summary>
-            <param name="requireSSL">Specifies if this mechanism is available to SSL connections only.</param>
+            <param name="requiresSecureConnection">
+            Specifies whether this mechanism is available only over a secure connection.
+            </param>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.Reset">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.Reset">
             <summary>
             Resets any authentication state data.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.Continue(System.Byte[])">
+        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.ContinueAsync(System.Byte[])">
             <summary>
-            Continues authentication process.
+            Continues the authentication process asynchronously.
             </summary>
-            <param name="clientResponse">Client sent SASL response.</param>
-            <returns>Retunrns challenge response what must be sent to client or null if authentication has completed.</returns>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>clientResponse</b> is null reference.</exception>
+            <param name="clientResponse">
+            The SASL response received from the client.
+            </param>
+            <returns>
+            A task whose result contains the challenge that must be sent to the client,
+            or <see langword="null"/> if authentication has completed.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="clientResponse"/> is <see langword="null"/>.
+            </exception>
         </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.IsCompleted">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.IsCompleted">
             <summary>
-            Gets if the authentication exchange has completed.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.IsAuthenticated">
-            <summary>
-            Gets if user has authenticated sucessfully.
-            </summary>
-        </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.Name">
-            <summary>
-            Returns always "PLAIN".
+            Gets a value indicating whether the authentication exchange has completed.
             </summary>
         </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.RequireSSL">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.IsAuthenticated">
             <summary>
-            Gets if specified SASL mechanism is available only to SSL connection.
+            Gets a value indicating whether the user has been authenticated successfully.
             </summary>
         </member>
-        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.UserName">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.Name">
             <summary>
-            Gets user login name.
+            Gets the SASL mechanism name.
             </summary>
         </member>
-        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.Authenticate">
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.RequiresSecureConnection">
             <summary>
-            Is called when authentication mechanism needs to authenticate specified user.
+            Gets a value indicating whether this SASL mechanism requires a secure connection.
+            </summary>
+            <remarks>
+            Authentication using this mechanism is permitted only when the session is
+            protected by TLS or another secure transport.
+            </remarks>
+        </member>
+        <member name="P:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.UserName">
+            <summary>
+            Gets the name of the authenticated user.
             </summary>
         </member>
-        <member name="M:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism_Plain.OnAuthenticate(System.String,System.String,System.String)">
+        <member name="E:LumiSoft.Net.AUTH.AUTH_SASL_Server_Plain.AuthenticateAsync">
             <summary>
-            Raises <b>Authenticate</b> event.
+            Occurs when the authentication mechanism needs to validate the credentials
+            supplied by the client.
             </summary>
-            <param name="authorizationID">Authorization ID.</param>
-            <param name="userName">User name.</param>
-            <param name="password">Password.</param>
-            <returns>Returns authentication result.</returns>
+            <remarks>
+            The event handler should set the authentication result in the provided
+            <see cref="T:LumiSoft.Net.AUTH.AUTH_e_Authenticate"/> instance.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.BalanceMode">
             <summary>
@@ -26634,6 +27042,12 @@
         <member name="M:LumiSoft.Net.IO.Base64Stream.DisposeAsync">
             <inheritdoc />
         </member>
+        <member name="M:LumiSoft.Net.IO.Base64Stream.ReturnPooledBuffers">
+            <summary>
+            Returns the rented read and filtered byte buffers back to <see cref="P:System.Buffers.ArrayPool`1.Shared"/>
+            in a thread-safe, idempotent manner when the stream is disposed.
+            </summary>
+        </member>
         <member name="M:LumiSoft.Net.IO.Base64Stream.Flush">
             <inheritdoc />
         </member>
@@ -37173,6 +37587,12 @@
             for parsing and serializing MIME messages.
             </remarks>
         </member>
+        <member name="M:LumiSoft.Net.MIME.MIME_Message.#cctor">
+            <summary>
+            Initializes static members of the <see cref="T:LumiSoft.Net.MIME.MIME_Message"/> class and registers
+            legacy Windows/ISO code page encodings (such as <c>windows-1257</c>) for MIME parsing.
+            </summary>
+        </member>
         <member name="M:LumiSoft.Net.MIME.MIME_Message.#ctor">
             <summary>
             Initializes a new instance of the <see cref="T:LumiSoft.Net.MIME.MIME_Message"/> class.
@@ -38744,7 +39164,7 @@
             </code>
             <para>
             Each challenge is decoded and passed to the SASL mechanism via
-            <see cref="M:LumiSoft.Net.AUTH.AUTH_SASL_Client.Continue(System.Byte[])"/>.  The resulting client
+            <see cref="M:LumiSoft.Net.AUTH.AUTH_SASL_Client.ContinueAsync(System.Byte[])"/>.  The resulting client
             response is base64-encoded and sent back to the server.  The loop
             continues until the server returns either:
             </para>
@@ -41975,7 +42395,7 @@
             <summary>
             Gets the collection of supported SASL authentication mechanisms for
             this POP3 server. The returned dictionary maps mechanism names to
-            their corresponding <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism"/> instances.
+            their corresponding <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Server"/> instances.
             Applications may add or remove mechanisms from this collection to
             customize the server's available authentication methods.
             </summary>
@@ -56744,7 +57164,7 @@
             <summary>
             Gets the collection of supported SASL authentication mechanisms for
             this SMTP server. The returned dictionary maps mechanism names to
-            their corresponding <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_ServerMechanism"/> instances.
+            their corresponding <see cref="T:LumiSoft.Net.AUTH.AUTH_SASL_Server"/> instances.
             Applications may add or remove mechanisms from this collection to
             customize the server's available authentication methods.
             </summary>
