@@ -92,6 +92,33 @@ Manage the entire mail server through a modern REST API and web-based administra
 - **System Settings Management** through the Web Administration UI.
 - **Automation Friendly** architecture for provisioning and integration with external systems.
 
+### Server Operating Modes
+
+lsMailServer supports multiple operating modes for different deployment scenarios.
+
+- **FullServer**
+  - Full SMTP, POP3, and IMAP functionality.
+  - Local mailbox hosting.
+  - Inbound and outbound email processing.
+  - SMTP relay support.
+
+- **LocalOnly**
+  - Local mailbox hosting only.
+  - SMTP message delivery limited to locally hosted domains.
+  - Outbound relaying is disabled.
+
+- **AuthenticatedRelayOnly**
+  - SMTP relay service only.
+  - Mail relay is available exclusively to authenticated users.
+  - Local mailbox hosting is disabled.
+  - Messages originating from hosted domains can be DKIM signed when DKIM signing is enabled.
+
+- **Gateway**
+  - SMTP gateway mode.
+  - All messages are forwarded through the configured Smart Host.
+  - Recipient validation is performed against the Smart Host before message acceptance.
+  - Local mailbox hosting is disabled.
+
 ### Monitoring & Diagnostics
 
 Built-in tools for monitoring server activity and troubleshooting issues.
@@ -169,6 +196,8 @@ The current beta release can be run as a standalone console application, Windows
 - Small business email infrastructure
 - Development and test environments
 - Email protocol learning and experimentation
+- Authenticated SMTP relay services
+- SMTP gateway deployments
 - Automated user and domain provisioning through the REST API
 - Integration with custom applications and management platforms
 
