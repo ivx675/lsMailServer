@@ -6,66 +6,90 @@
     <members>
         <member name="T:LumiSoft.Net.AUTH.AUTH_e_Authenticate">
             <summary>
-            This class provides data for server userName/password authentications.
+            Provides data for user name and password authentication operations.
             </summary>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_e_Authenticate.#ctor(System.String,System.String,System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_e_Authenticate"/> class.
             </summary>
-            <param name="authorizationID">Authorization ID.</param>
-            <param name="userName">User name.</param>
-            <param name="password">Password.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>userName</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is raised when any of the argumnets has invalid value.</exception>
+            <param name="authorizationID">
+            The authorization identity requested by the client.
+            </param>
+            <param name="userName">
+            The authentication identity supplied by the client.
+            </param>
+            <param name="password">
+            The password supplied by the client.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="userName"/> is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="userName"/> is empty.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_e_Authenticate.IsAuthenticated">
             <summary>
-            Gets or sets if specified user is authenticated.
+            Gets or sets a value indicating whether the supplied credentials have been successfully authenticated.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_e_Authenticate.AuthorizationID">
             <summary>
-            Gets authorization ID.
+            Gets the authorization identity requested by the client.
             </summary>
+            <remarks>
+            This value may be empty when no explicit authorization identity was supplied.
+            </remarks>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_e_Authenticate.UserName">
             <summary>
-            Gets user name.
+            Gets the authentication identity supplied by the client.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_e_Authenticate.Password">
             <summary>
-            Gets password.
+            Gets the password supplied by the client.
             </summary>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_e_UserInfo">
             <summary>
-            This class provides data for server authentication mechanisms <b>GetUserInfo</b> event.
+            Provides user information requested by authentication mechanisms.
             </summary>
         </member>
         <member name="M:LumiSoft.Net.AUTH.AUTH_e_UserInfo.#ctor(System.String)">
             <summary>
-            Default constructor.
+            Initializes a new instance of the <see cref="T:LumiSoft.Net.AUTH.AUTH_e_UserInfo"/> class.
             </summary>
-            <param name="userName">User name.</param>
-            <exception cref="T:System.ArgumentNullException">Is raised when <b>userName</b> is null reference.</exception>
-            <exception cref="T:System.ArgumentException">Is raised when any of the arguments has invalid value.</exception>
+            <param name="userName">
+            The user name whose information is being requested.
+            </param>
+            <exception cref="T:System.ArgumentNullException">
+            Thrown when <paramref name="userName"/> is <see langword="null"/>.
+            </exception>
+            <exception cref="T:System.ArgumentException">
+            Thrown when <paramref name="userName"/> is empty.
+            </exception>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_e_UserInfo.UserExists">
             <summary>
-            Gets or sets if specified user exists.
+            Gets or sets a value indicating whether the requested user exists.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_e_UserInfo.UserName">
             <summary>
-            Gets user name.
+            Gets the user name whose information was requested.
             </summary>
         </member>
         <member name="P:LumiSoft.Net.AUTH.AUTH_e_UserInfo.Password">
             <summary>
-            Gets or sets user password.
+            Gets or sets the user's password.
             </summary>
+            <remarks>
+            Authentication mechanisms such as CRAM-MD5 and DIGEST-MD5 may require
+            access to the user's password in order to validate authentication
+            responses.
+            </remarks>
         </member>
         <member name="T:LumiSoft.Net.AUTH.AUTH_e_ValidateOAuthToken">
             <summary>
@@ -28098,145 +28122,45 @@
             A header section ends when an empty line (CRLF CRLF) is encountered.
             </remarks>
         </member>
-        <member name="M:LumiSoft.Net.IO.SmartStream.ReadPeriodTerminated(System.IO.Stream,System.Int64,System.Int32,LumiSoft.Net.IO.SizeExceededAction)">
-             <summary>
-             Reads a period‑terminated data block from the underlying stream synchronously.  
-             This method is a blocking wrapper around  
-             <see cref="M:LumiSoft.Net.IO.SmartStream.ReadPeriodTerminatedAsync(System.IO.Stream,System.Int64,System.Int32,LumiSoft.Net.IO.SizeExceededAction,System.Threading.CancellationToken)"/>  
-             and behaves identically, except that it executes synchronously.
-             </summary>
-             <param name="stream">
-             The destination stream where the decoded data block will be written.  
-             Lines beginning with a dot (<c>.</c>) have the leading dot removed according  
-             to SMTP/POP3 dot‑stuffing rules.
-             </param>
-             <param name="maxCount">
-             The maximum number of data bytes allowed to be written to <paramref name="stream"/>.  
-             Must be greater than or equal to <c>8000</c>.  
-             If the accumulated data exceeds this limit and <paramref name="exceededAction"/> is  
-             <see cref="F:LumiSoft.Net.IO.SizeExceededAction.ThrowException"/>, a <see cref="T:LumiSoft.Net.IO.DataSizeExceededException"/> is thrown.
-             </param>
-             <param name="maxLineSize">
-             The maximum allowed size of a single line (including CRLF).  
-             Must be at least <c>64</c>.  
-             This value determines the size of the temporary line buffer used during reading.
-             </param>
-             <param name="exceededAction">
-             Specifies how the method behaves when the data block exceeds <paramref name="maxCount"/>.  
-             If set to <see cref="F:LumiSoft.Net.IO.SizeExceededAction.ThrowException"/>, a  
-             <see cref="T:LumiSoft.Net.IO.DataSizeExceededException"/> is thrown.  
-             Otherwise, excess data is ignored and the method continues reading until the terminating dot line.
-             </param>
-             <returns>
-             The total number of bytes written to <paramref name="stream"/>.  
-             This count includes CRLF terminators exactly as they appear in the incoming  
-             period‑terminated data block, and excludes only the dot removed during dot‑stuffing.
-             </returns>
-             <exception cref="T:System.ObjectDisposedException">
-             Thrown if this <see cref="T:LumiSoft.Net.IO.SmartStream"/> instance has been disposed.
-             </exception>
-             <exception cref="T:System.ArgumentNullException">
-             Thrown if <paramref name="stream"/> is <c>null</c>.
-             </exception>
-             <exception cref="T:System.ArgumentException">
-             Thrown if <paramref name="maxCount"/> is less than <c>0</c>  
-             or <paramref name="maxLineSize"/> is less than <c>64</c>.
-             </exception>
-             <exception cref="T:LumiSoft.Net.IO.IncompleteDataException">
-             Thrown if the underlying stream ends before a period‑terminated block is completed.
-             </exception>
-            
-        </member>
-        <member name="M:LumiSoft.Net.IO.SmartStream.ReadPeriodTerminatedAsync(System.IO.Stream,System.Int64,System.Int32,LumiSoft.Net.IO.SizeExceededAction,System.Threading.CancellationToken)">
-             <summary>
-             Reads a period‑terminated multi‑line data block from the underlying stream.
-             This method is used by both SMTP (<c>DATA</c>) and POP3 multi‑line responses.
-             Lines are read using <see cref="M:LumiSoft.Net.IO.SmartStream.ReadLineAsync(System.Memory{System.Byte},LumiSoft.Net.IO.SizeExceededAction,System.Threading.CancellationToken)"/>,
-             dot‑stuffing is removed, and accepted lines are written into <paramref name="storeStream"/>.
-             The block ends when a line containing only a single dot (<c>.</c>) is received.
-             </summary>
-             <remarks>
-             <para>
-             The method enforces both per‑line and total‑message size limits. When a line exceeds
-             <paramref name="maxLineSize"/>, <see cref="M:LumiSoft.Net.IO.SmartStream.ReadLineAsync(System.Memory{System.Byte},LumiSoft.Net.IO.SizeExceededAction,System.Threading.CancellationToken)"/> consumes the entire overlong line
-             and then throws <see cref="T:LumiSoft.Net.IO.LineSizeExceededException"/>. If <paramref name="exceededAction"/>
-             is <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/>, the exception is caught and the
-             method continues reading subsequent lines until the terminating dot is reached. No further
-             data is written to <paramref name="storeStream"/> once a line‑size violation has occurred.
-             After the terminating dot, the method throws <see cref="T:LumiSoft.Net.IO.LineSizeExceededException"/> to
-             signal that the block was invalid.
-             </para>
-            
-             <para>
-             When the accumulated message size exceeds <paramref name="maxCount"/>, the method enters
-             a similar junk mode: excess data is ignored, and the method continues reading until the
-             terminating dot. If <paramref name="exceededAction"/> is
-             <see cref="F:LumiSoft.Net.IO.SizeExceededAction.ThrowException"/>, the method throws
-             <see cref="T:LumiSoft.Net.IO.DataSizeExceededException"/> immediately when the overflow occurs. If
-             <paramref name="exceededAction"/> is <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/>,
-             the method continues reading until the terminating dot and then throws
-             <see cref="T:LumiSoft.Net.IO.DataSizeExceededException"/>.
-             </para>
-            
-             <para>
-             Dot‑stuffing is automatically removed: lines beginning with a dot have the leading dot
-             stripped before being written to <paramref name="storeStream"/>, except for the terminating
-             dot line (<c>.</c>), which ends the block.
-             </para>
-             </remarks>
-             <param name="storeStream">
-             Destination stream for accepted data. Lines rejected due to size violations are not written.
-             </param>
-             <param name="maxCount">
-             Maximum number of bytes allowed to be written to <paramref name="storeStream"/>.
-             Must be at least <c>8000</c>. When exceeded, the method either throws immediately or
-             continues in junk mode depending on <paramref name="exceededAction"/>.
-             </param>
-             <param name="maxLineSize">
-             Maximum allowed size of a single line (including CRLF). Must be at least <c>64</c>.
-             Overlong lines are fully consumed and discarded by <see cref="M:LumiSoft.Net.IO.SmartStream.ReadLineAsync(System.Memory{System.Byte},LumiSoft.Net.IO.SizeExceededAction,System.Threading.CancellationToken)"/>.
-             </param>
-             <param name="exceededAction">
-             Determines how size violations are handled:
-             <list type="bullet">
-             <item>
-             <see cref="F:LumiSoft.Net.IO.SizeExceededAction.ThrowException"/> — throw immediately when the violation occurs.
-             </item>
-             <item>
-             <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/> — junk offending data, continue reading
-             until the terminating dot, then throw.
-             </item>
-             </list>
-             </param>
-             <param name="cancellationToken">
-             Optional cancellation token.
-             </param>
-             <returns>
-             Total number of bytes written to <paramref name="storeStream"/> (after dot‑stuffing removal).
-             </returns>
-             <exception cref="T:System.ObjectDisposedException">
-             Thrown if the underlying <see cref="T:LumiSoft.Net.IO.SmartStream"/> has been disposed.
-             </exception>
-             <exception cref="T:System.ArgumentNullException">
-             Thrown if <paramref name="storeStream"/> is <c>null</c>.
-             </exception>
-             <exception cref="T:System.ArgumentException">
-             Thrown if <paramref name="maxCount"/> is less than <c>8000</c> or
-             <paramref name="maxLineSize"/> is less than <c>64</c>.
-             </exception>
-             <exception cref="T:LumiSoft.Net.IO.IncompleteDataException">
-             Thrown if the underlying stream ends before a period‑terminated block is completed.
-             </exception>
-             <exception cref="T:LumiSoft.Net.IO.LineSizeExceededException">
-             Thrown immediately (for <see cref="F:LumiSoft.Net.IO.SizeExceededAction.ThrowException"/>) or after the
-             terminating dot (for <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/>) if any line
-             exceeded <paramref name="maxLineSize"/>.
-             </exception>
-             <exception cref="T:LumiSoft.Net.IO.DataSizeExceededException">
-             Thrown immediately (for <see cref="F:LumiSoft.Net.IO.SizeExceededAction.ThrowException"/>) or after the
-             terminating dot (for <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/>) if the total
-             message size exceeded <paramref name="maxCount"/>.
-             </exception>
+        <member name="M:LumiSoft.Net.IO.SmartStream.ReadPeriodTerminatedAsync(System.IO.Stream,System.Int64,LumiSoft.Net.IO.SizeExceededAction,System.Threading.CancellationToken)">
+            <summary>
+            Reads a CRLF-period-CRLF terminated data block from the underlying stream,
+            removes SMTP/POP3 dot-stuffing, and writes the decoded content to the
+            specified storage stream.
+            </summary>
+            <param name="storeStream">
+            Destination stream where decoded data is written.
+            </param>
+            <param name="maxCount">
+            Maximum number of bytes allowed to be stored. The behavior when this limit
+            is exceeded is controlled by <paramref name="exceededAction"/>.
+            </param>
+            <param name="exceededAction">
+            Specifies how size limit violations are handled.
+            </param>
+            <param name="cancellationToken">
+            Token used to cancel the asynchronous operation.
+            </param>
+            <returns>
+            The total number of bytes written to <paramref name="storeStream"/> after
+            dot-stuffing removal.
+            </returns>
+            <exception cref="T:System.ArgumentNullException">
+            <paramref name="storeStream"/> is null.
+            </exception>
+            <exception cref="T:LumiSoft.Net.IO.DataSizeExceededException">
+            The received data exceeds <paramref name="maxCount"/> and
+            <paramref name="exceededAction"/> requires an exception.
+            </exception>
+            <exception cref="T:LumiSoft.Net.IO.IncompleteDataException">
+            The stream ended before a terminating CRLF-period-CRLF sequence was found.
+            </exception>
+            <remarks>
+            The terminator sequence itself is not written to the destination stream.
+            Dot-stuffed lines are automatically unstuffed according to SMTP/POP3
+            transparency rules. An empty message represented by ".&lt;CRLF&gt;" at the
+            start of the data block is recognized as a valid terminator.
+            </remarks>
         </member>
         <member name="M:LumiSoft.Net.IO.SmartStream.ReadFixedCount(System.IO.Stream,System.Int64)">
             <summary>
@@ -28491,126 +28415,22 @@
             <see cref="M:LumiSoft.Net.IO.SmartStream.WriteAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>.
             </remarks>
         </member>
-        <member name="M:LumiSoft.Net.IO.SmartStream.WritePeriodTerminated(System.IO.Stream,System.Int64,System.Int32,LumiSoft.Net.IO.SizeExceededAction)">
+        <member name="M:LumiSoft.Net.IO.SmartStream.WritePeriodTerminatedAsync(System.IO.Stream,System.Threading.CancellationToken)">
             <summary>
-            Synchronously writes a period‑terminated data block to the underlying stream.
-            This method is a blocking wrapper around
-            <see cref="M:LumiSoft.Net.IO.SmartStream.WritePeriodTerminatedAsync(System.IO.Stream,System.Int64,System.Int32,LumiSoft.Net.IO.SizeExceededAction,System.Threading.CancellationToken)"/>.
+            Writes a stream as SMTP/POP3 period-terminated data, applying
+            transparency encoding (dot-stuffing) and appending the terminating
+            period line asynchronously.
             </summary>
             <param name="sourceStream">
-            The stream from which lines are read and encoded into a period‑terminated block.
-            </param>
-            <param name="maxCount">
-            The maximum number of bytes allowed to be written. Must be at least 8000.
-            When the accumulated output exceeds this limit, behavior is controlled by
-            <paramref name="exceededAction"/>.
-            </param>
-            <param name="maxLineSize">
-            The maximum allowed size of a single line. Must be at least 64.
-            </param>
-            <param name="exceededAction">
-            Specifies how size overflow conditions are handled.
-            <see cref="F:LumiSoft.Net.IO.SizeExceededAction.ThrowException"/> causes the method to throw
-            immediately when the next line would exceed <paramref name="maxCount"/>.
-            <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/> causes overflowing data
-            to be ignored while the method continues reading until end‑of‑stream, and then
-            throws <see cref="T:LumiSoft.Net.IO.DataSizeExceededException"/> after the operation completes.
-            </param>
-            <returns>
-            The total number of bytes written to the underlying stream, including the final
-            period terminator sequence.
-            </returns>
-            <exception cref="T:System.ObjectDisposedException">
-            Thrown if this <see cref="T:LumiSoft.Net.IO.SmartStream"/> instance has been disposed.
-            </exception>
-            <exception cref="T:System.ArgumentException">
-            Thrown if <paramref name="maxCount"/> or <paramref name="maxLineSize"/> is below
-            the required minimum.
-            </exception>
-            <exception cref="T:LumiSoft.Net.IO.DataSizeExceededException">
-            Thrown when the encoded output exceeds <paramref name="maxCount"/> and the
-            overflow policy requires an exception. Also thrown at end‑of‑stream when
-            <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/> is used and overflow
-            occurred.
-            </exception>
-            <remarks>
-            This synchronous wrapper blocks the calling thread until the asynchronous
-            operation completes. All data encoding rules, dot‑escaping behavior, and strict
-            CRLF termination semantics are identical to those of the asynchronous method.
-            </remarks>
-        </member>
-        <member name="M:LumiSoft.Net.IO.SmartStream.WritePeriodTerminatedAsync(System.IO.Stream,System.Int64,System.Int32,LumiSoft.Net.IO.SizeExceededAction,System.Threading.CancellationToken)">
-            <summary>
-            Writes a period‑terminated data block to the underlying stream asynchronously.
-            This method reads lines from <paramref name="sourceStream"/>, applies SMTP‑style
-            dot‑escaping, enforces size limits, and ensures the final DATA terminator is
-            strictly CRLF.CRLF.
-            </summary>
-            <param name="sourceStream">
-            The stream from which lines are read and encoded into a period‑terminated block.
-            </param>
-            <param name="maxCount">
-            The maximum number of bytes allowed to be written. Must be at least 8000.
-            When the accumulated output exceeds this limit, behavior is controlled by
-            <paramref name="exceededAction"/>.
-            </param>
-            <param name="maxLineSize">
-            The maximum allowed size of a single line. Must be at least 64.
-            </param>
-            <param name="exceededAction">
-            Specifies how size overflow conditions are handled.
-            <see cref="F:LumiSoft.Net.IO.SizeExceededAction.ThrowException"/> causes the method to throw
-            immediately when the next line would exceed <paramref name="maxCount"/>.
-            <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/> causes overflowing data
-            to be ignored while the method continues reading until end‑of‑stream, and then
-            throws <see cref="T:LumiSoft.Net.IO.DataSizeExceededException"/> after the operation completes.
+            Source stream containing the payload to transmit.
             </param>
             <param name="cancellationToken">
-            A token that may be used to cancel the asynchronous operation.
+            Cancellation token.
             </param>
             <returns>
-            The total number of bytes written to the underlying stream, including the final
-            period terminator sequence.
+            The number of payload bytes read from
+            <paramref name="sourceStream"/>.
             </returns>
-            <exception cref="T:System.ObjectDisposedException">
-            Thrown if this <see cref="T:LumiSoft.Net.IO.SmartStream"/> instance has been disposed.
-            </exception>
-            <exception cref="T:System.ArgumentException">
-            Thrown if <paramref name="maxCount"/> or <paramref name="maxLineSize"/> is below
-            the required minimum.
-            </exception>
-            <exception cref="T:LumiSoft.Net.IO.DataSizeExceededException">
-            Thrown when the encoded output exceeds <paramref name="maxCount"/> and the
-            overflow policy requires an exception. Also thrown at end‑of‑stream when
-            <see cref="F:LumiSoft.Net.IO.SizeExceededAction.JunkAndThrowException"/> is used and overflow
-            occurred.
-            </exception>
-            <remarks>
-            <para>
-            Lines beginning with a dot (<c>.</c>) are dot‑escaped by prefixing an additional
-            dot according to SMTP period‑terminated block semantics.
-            </para>
-            <para>
-            The final DATA terminator is always written using strict CRLF sequences:
-            </para>
-            <list type="bullet">
-            <item>
-            <description>
-            If the last processed line ends with CRLF, the terminator <c>.\r\n</c> is written.
-            </description>
-            </item>
-            <item>
-            <description>
-            If the last processed line does not end with CRLF (including LF‑only or no
-            terminator), the sequence <c>\r\n.\r\n</c> is written.
-            </description>
-            </item>
-            </list>
-            <para>
-            All data is written using asynchronous I/O via
-            <see cref="M:LumiSoft.Net.IO.SmartStream.WriteAsync(System.ReadOnlyMemory{System.Byte},System.Threading.CancellationToken)"/>.
-            </para>
-            </remarks>
         </member>
         <member name="M:LumiSoft.Net.IO.SmartStream.Flush">
             <summary>
