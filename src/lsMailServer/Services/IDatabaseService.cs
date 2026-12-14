@@ -111,14 +111,14 @@
         /// <summary>
         /// Asynchronously retrieves an existing user record and their complete quota, status, and audit details by username.
         /// </summary>
-        /// <param name="userName">The primary username or account handle to look up in the database.</param>
+        /// <param name="userNameOrId">The username or user ID.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>
         /// A <see cref="UserInfo"/> record containing the user's details and associated email addresses if found;
         /// otherwise, <see langword="null"/> if the user does not exist.
         /// </returns>
         Task<UserInfo?> GetUserAsync(
-            string userName,
+            string userNameOrId,
             CancellationToken cancellationToken = default);
 
         /// <summary>

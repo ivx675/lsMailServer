@@ -593,15 +593,15 @@ namespace lsMailServer.Services
         /// <summary>
         /// Asynchronously retrieves an existing user record and their complete quota, status, and audit details by username.
         /// </summary>
-        /// <param name="userName">The primary username or account handle to look up in the database.</param>
+        /// <param name="userNameOrId">The username or user ID.</param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>
         /// A <see cref="UserInfo"/> record containing the user's details and associated email addresses if found;
         /// otherwise, <see langword="null"/> if the user does not exist.
         /// </returns>
-        public async Task<UserInfo?> GetUserAsync(string userName, CancellationToken cancellationToken = default)
+        public async Task<UserInfo?> GetUserAsync(string userNameOrId, CancellationToken cancellationToken = default)
         {
-            if (string.IsNullOrWhiteSpace(userName))
+            if (string.IsNullOrWhiteSpace(userNameOrId))
                 return null;
 
             string todayStr = DateTime.UtcNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -612,26 +612,29 @@ namespace lsMailServer.Services
             // 1. Fetch the complete user details matching the GetUsers schema
             cmd.CommandText = @"
                 SELECT
-                    UserId,
-                    UserName,
-                    Description,
-                    Enabled,
-                    QuotaMailboxSize,
-                    QuotaCurrentUsageBytes,
-                    QuotaMaxDailySends,
-                    CASE WHEN QuotaLastSendDate = @today THEN QuotaSentCountToday ELSE 0 END AS QuotaSentCountToday,
-                    AllowedSendAs,
-                    ForwardEnabled,
-                    ForwardAddresses,
-                    ForwardKeepLocalCopy,
-                    CreateDate,
-                    LastLoginDate
-                FROM Users
-                WHERE UserName = @userName;
+                    u.UserId,
+                    u.UserName,
+                    u.Description,
+                    u.Enabled,
+                    u.QuotaMailboxSize,
+                    u.QuotaCurrentUsageBytes,
+                    u.QuotaMaxDailySends,
+                    CASE WHEN u.QuotaLastSendDate = @today THEN u.QuotaSentCountToday ELSE 0 END AS QuotaSentCountToday,
+                    u.AllowedSendAs,
+                    u.ForwardEnabled,
+                    u.ForwardAddresses,
+                    u.ForwardKeepLocalCopy,
+                    u.CreateDate,
+                    u.LastLoginDate,
+                    GROUP_CONCAT(e.EmailAddress, ', ') AS AllEmails
+                FROM Users u
+                LEFT JOIN UserEmailAddresses e ON u.UserId = e.UserId
+                WHERE u.UserName = @userNameOrId OR u.UserId = @userNameOrId
+                GROUP BY u.UserId;
             ";
 
             cmd.Parameters.AddWithValue("@today", todayStr);
-            cmd.Parameters.AddWithValue("@userName", userName.Trim().ToLowerInvariant());
+            cmd.Parameters.AddWithValue("@userNameOrId", userNameOrId.Trim().ToLowerInvariant());
 
             long userId;
             string dbUserName;

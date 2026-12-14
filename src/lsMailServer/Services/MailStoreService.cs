@@ -73,6 +73,22 @@ namespace lsMailServer.Services
 
         #endregion
 
+        #region method DeleteMailbox
+
+        /// <summary>
+        /// Deletes the mailbox for the specified user.
+        /// </summary>
+        /// <param name="userName">The name of the user whose mailbox is to be deleted.</param>
+        public void DeleteMailbox(string userName)
+        {
+            string userRootPath = GetValidatedUserRootPath(userName);
+            if (Directory.Exists(userRootPath)) {
+                Directory.Delete(userRootPath, recursive: true);
+            }
+        }
+
+        #endregion
+
         #region method GetFolders
 
         /// <summary>

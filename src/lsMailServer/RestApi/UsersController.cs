@@ -138,14 +138,17 @@ namespace lsMailServer.RestApi
         #endregion
 
         private readonly IDatabaseService _dbService;
+        private readonly MailStoreService _mailStoreService;
 
         /// <summary>
         /// Initializes a new instance of the <see cref="UsersController"/> class.
         /// </summary>
         /// <param name="dbService">The database service used for user data persistence and queries.</param>
-        public UsersController(IDatabaseService dbService)
+        /// <param name="mailStoreService">The mail store service used for managing mailbox data.</param>
+        public UsersController(IDatabaseService dbService, MailStoreService mailStoreService)
         {
             _dbService = dbService;
+            _mailStoreService = mailStoreService;
         }
 
         
@@ -366,10 +369,17 @@ namespace lsMailServer.RestApi
                 return BadRequest(new { error = "Invalid User ID format." });
             }
 
+            var user = await _dbService.GetUserAsync(parsedUserId.ToString(), cancellationToken);
+            if (user is null) {
+                return NotFound(new { error = "User not found." });
+            }
+
             string? error = await _dbService.DeleteUserAsync(parsedUserId, cancellationToken);
             if (error is not null) {
                 return NotFound(new { error });
             }
+
+            _mailStoreService.DeleteMailbox(user.Value.UserName);
 
             return NoContent();
         }
