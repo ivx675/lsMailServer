@@ -454,7 +454,13 @@ namespace lsMailServer.Services
                                     keepLocalCopy = user.Value.ForwardKeepLocalCopy;
                                     var forwardAddresses = user.Value.ForwardAddresses.Split([',',';'], StringSplitOptions.RemoveEmptyEntries);
                                     foreach (var forwardAddress in forwardAddresses) {
+                                        string forwardAddressDomain = "";
+                                        if(forwardAddress.IndexOf('@') > -1) {
+                                            forwardAddressDomain = forwardAddress.Split('@')[1];
+                                        }
+
                                         UserInfo? forwardUser = await _dbService.ResolveUserAsync(forwardAddress);
+                                        // Local user, store in user mailbox.
                                         if (forwardUser != null) {
                                             await _mailStoreService.StoreMessageAsync(
                                                 forwardUser.Value.UserName,
@@ -464,6 +470,10 @@ namespace lsMailServer.Services
                                                 DateTime.Now,
                                                 message);
                                         }
+                                        // Nonexistent local user, just skip it.
+                                        else if (await _dbService.DomainExistsAsync(forwardAddressDomain)) {
+                                        }
+                                        // External recipient, relay it.
                                         else {
                                             // Add a custom header for loop detection forwarded messages and prevent infinite loops.
                                             using var tempStream =  _mailStoreService.CreateTempMessageStream();
