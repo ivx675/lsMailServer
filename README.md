@@ -1,6 +1,6 @@
 # lsMailServer
 
-A lightweight cross-platform mail server written in C#/.NET that provides SMTP, POP3, and IMAP services with modern authentication, TLS encryption, configurable sender validation, DKIM signing and verification, internationalization support, and standards-compliant protocol extensions. The platform includes a REST API for server administration, a web-based management interface, and Docker container support for simplified deployment.
+A lightweight cross-platform mail server written in C#/.NET that provides SMTP, POP3, and IMAP services with modern authentication, TLS encryption, configurable sender validation, DKIM signing and verification, email forwarding, internationalization support, and standards-compliant protocol extensions. The platform includes a REST API for server administration, a web-based management interface, and Docker container support for simplified deployment.
 
 ## Status
 
@@ -22,6 +22,7 @@ A lightweight cross-platform mail server written in C#/.NET that provides SMTP, 
   - Default Password: `1234`
 - **REST API Swagger:** `https://localhost:5001/swagger`
 - **SMTP:** `25`
+- **SMTPS:** `465`
 - **POP3:** `110`
 - **POP3S:** `995`
 - **IMAP:** `143`
@@ -49,6 +50,7 @@ Run the container:
 docker run -d \
   --name lsmailserver \
   -p 25:25 \
+  -p 465:465 \
   -p 110:110 \
   -p 143:143 \
   -p 995:995 \
@@ -65,11 +67,15 @@ https://hub.docker.com/r/ivx675/lsmailserver
 
 ### Login
 
-<img src="docs/images/login.png" width="400" alt="Login">
+<img src="docs/images/login.png" width="300" alt="Login">
+
+### Domains Management
+
+<img src="docs/images/domains.png" width="800" alt="Domains Management">
 
 ### Domain Management
 
-<img src="docs/images/domains.png" width="800" alt="Domain Management">
+<img src="docs/images/domain.png" width="600" alt="Domain Management">
 
 ### User List
 
@@ -77,7 +83,7 @@ https://hub.docker.com/r/ivx675/lsmailserver
 
 ### User Management
 
-<img src="docs/images/user.png" width="400" alt="User Management">
+<img src="docs/images/user.png" width="600" alt="User Management">
 
 ## Supported Features
 
@@ -88,9 +94,18 @@ Manage the entire mail server through a modern REST API and web-based administra
 - **REST API** for programmatic administration and automation.
 - **Web Administration UI** built on top of the REST API.
 - **Domain Management** for creating, updating, and removing hosted mail domains.
-- **User & Mailbox Management** for managing users, passwords, aliases, and mailboxes.
+- **User & Mailbox Management** for managing users, passwords, email addresses, forwarding rules, and mailboxes.
 - **System Settings Management** through the Web Administration UI.
 - **Automation Friendly** architecture for provisioning and integration with external systems.
+
+### Mailbox Features
+
+Flexible mailbox and address management capabilities.
+
+- **Multiple Email Addresses per Mailbox**
+- **Email Forwarding**
+- **Forwarding to Multiple Recipients**
+- **Forwarding Loop Protection** - Messages that have already been forwarded are delivered locally and are not forwarded a second time.
 
 ### Server Operating Modes
 
@@ -196,6 +211,7 @@ The current beta release can be run as a standalone console application, Windows
 - Small business email infrastructure
 - Development and test environments
 - Email protocol learning and experimentation
+- Email forwarding and address consolidation
 - Authenticated SMTP relay services
 - SMTP gateway deployments
 - Automated user and domain provisioning through the REST API
