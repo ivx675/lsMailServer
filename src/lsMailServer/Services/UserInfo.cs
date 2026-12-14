@@ -15,6 +15,15 @@
     /// Optional semicolon-separated list of delegated sender addresses or domain wildcards
     /// (e.g., <c>"*@example.com; billing@partner.com"</c>) that this user is permitted to send as or on behalf of.
     /// </param>
+    /// <param name="ForwardEnabled">
+    /// Indicates whether incoming message forwarding is enabled for this mailbox.
+    /// </param>
+    /// <param name="ForwardAddresses">
+    /// Optional semicolon- or comma-separated list of destination email addresses to forward incoming messages to.
+    /// </param>
+    /// <param name="ForwardKeepLocalCopy">
+    /// Indicates whether a copy of forwarded messages should also be delivered to the local mailbox when forwarding is enabled.
+    /// </param>
     /// <param name="CreateDate">The date and time when the user account was created.</param>
     /// <param name="LastLoginDate">The date and time of the user's most recent login, or <c>null</c> if they have never logged in.</param>
     /// <param name="IsEnabled">A value indicating whether the user account is active and permitted to connect.</param>
@@ -28,6 +37,9 @@
         int QuotaMaxDailySends,
         int QuotaSentCountToday,
         string? AllowedSendAs,
+        bool ForwardEnabled,
+        string? ForwardAddresses,
+        bool ForwardKeepLocalCopy,
         DateTime CreateDate,
         DateTime? LastLoginDate,
         bool IsEnabled

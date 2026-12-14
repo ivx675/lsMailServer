@@ -16,7 +16,7 @@ namespace lsMailServer.RestApi
         #region Dto and Request types
 
         /// <summary>
-        /// Represents a mail server user account, including identification, email aliases, storage quotas, and activity metrics.
+        /// Represents a mail server user account, including identification, email aliases, storage quotas, forwarding rules, and activity metrics.
         /// </summary>
         /// <param name="UserId">The unique identifier for the user.</param>
         /// <param name="UserName">The primary username or account handle.</param>
@@ -29,6 +29,15 @@ namespace lsMailServer.RestApi
         /// <param name="AllowedSendAs">
         /// Optional semicolon-separated list of delegated sender addresses or wildcards
         /// (e.g., <c>"*@example.com; billing@partner.com"</c> or <c>"*"</c>) that this user is permitted to send as.
+        /// </param>
+        /// <param name="ForwardEnabled">
+        /// Indicates whether automatic incoming message forwarding is enabled for this mailbox.
+        /// </param>
+        /// <param name="ForwardAddresses">
+        /// Optional semicolon- or comma-separated list of destination email addresses to forward incoming messages to.
+        /// </param>
+        /// <param name="ForwardKeepLocalCopy">
+        /// Indicates whether a copy of forwarded messages should also be stored in the local mailbox when forwarding is enabled.
         /// </param>
         /// <param name="CreateDate">The UTC timestamp when the user account was created, or null if unrecorded.</param>
         /// <param name="LastLoginDate">The UTC timestamp of the user's last successful login, or null if never logged in.</param>
@@ -43,6 +52,9 @@ namespace lsMailServer.RestApi
             int MaxDailySends,
             int SentCountToday,
             string? AllowedSendAs,
+            bool ForwardEnabled,
+            string? ForwardAddresses,
+            bool ForwardKeepLocalCopy,
             DateTime CreateDate,
             DateTime? LastLoginDate,
             bool IsEnabled
@@ -61,6 +73,15 @@ namespace lsMailServer.RestApi
         /// (e.g., <c>"*@example.com; billing@partner.com"</c> or <c>"*"</c>) that this user is permitted to send as.
         /// </param>
         /// <param name="IsEnabled">Indicates whether the user account is active immediately upon creation.</param>
+        /// <param name="ForwardEnabled">
+        /// Indicates whether automatic message forwarding is enabled for this user's mailbox upon creation.
+        /// </param>
+        /// <param name="ForwardAddresses">
+        /// Optional semicolon- or comma-separated list of destination email addresses to forward incoming messages to.
+        /// </param>
+        /// <param name="ForwardKeepLocalCopy">
+        /// Indicates whether a copy of forwarded messages should also be stored in the local mailbox when forwarding is enabled.
+        /// </param>
         public record CreateUserRequest(
             string UserName, 
             string Password, 
@@ -68,7 +89,10 @@ namespace lsMailServer.RestApi
             long StorageQuotaBytes, 
             int MaxDailySends,
             string? AllowedSendAs,
-            bool IsEnabled
+            bool IsEnabled,
+            bool ForwardEnabled = false,
+            string? ForwardAddresses = null,
+            bool ForwardKeepLocalCopy = true
         );
 
         /// <summary>
@@ -84,13 +108,25 @@ namespace lsMailServer.RestApi
         /// (e.g., <c>"*@example.com; billing@partner.com"</c> or <c>"*"</c>), or null to leave unchanged.
         /// </param>
         /// <param name="IsEnabled">The updated active status, or null to leave unchanged.</param>
+        /// <param name="ForwardEnabled">
+        /// The updated automatic message forwarding flag for this mailbox, or null to leave unchanged.
+        /// </param>
+        /// <param name="ForwardAddresses">
+        /// The updated semicolon- or comma-separated list of destination email addresses to forward incoming messages to, or null to leave unchanged.
+        /// </param>
+        /// <param name="ForwardKeepLocalCopy">
+        /// The updated flag indicating whether a copy of forwarded messages should also be stored in the local mailbox, or null to leave unchanged.
+        /// </param>
         public record UpdateUserRequest(
             string? Password, 
             string? Description, 
             long? StorageQuotaBytes, 
             int? MaxDailySends,
             string? AllowedSendAs,
-            bool? IsEnabled
+            bool? IsEnabled,
+            bool? ForwardEnabled = null,
+            string? ForwardAddresses = null,
+            bool? ForwardKeepLocalCopy = null
         );
 
         /// <summary>
@@ -137,6 +173,9 @@ namespace lsMailServer.RestApi
                     MaxDailySends: user.QuotaMaxDailySends,
                     SentCountToday: user.QuotaSentCountToday,
                     AllowedSendAs: user.AllowedSendAs,
+                    ForwardEnabled: user.ForwardEnabled,
+                    ForwardAddresses: user.ForwardAddresses,
+                    ForwardKeepLocalCopy: user.ForwardKeepLocalCopy,
                     CreateDate: user.CreateDate,
                     LastLoginDate: user.LastLoginDate,
                     IsEnabled: user.IsEnabled
@@ -173,6 +212,9 @@ namespace lsMailServer.RestApi
                 MaxDailySends: user.Value.QuotaMaxDailySends,
                 SentCountToday: user.Value.QuotaSentCountToday,
                 AllowedSendAs: user.Value.AllowedSendAs,
+                ForwardEnabled: user.Value.ForwardEnabled,
+                ForwardAddresses: user.Value.ForwardAddresses,
+                ForwardKeepLocalCopy: user.Value.ForwardKeepLocalCopy,
                 CreateDate: user.Value.CreateDate,
                 LastLoginDate: user.Value.LastLoginDate,
                 IsEnabled: user.Value.IsEnabled
@@ -202,8 +244,14 @@ namespace lsMailServer.RestApi
             if (string.IsNullOrWhiteSpace(request.Password)) {
                 return BadRequest(new { error = "Password cannot be empty." });
             }
+            if (request.ForwardEnabled && string.IsNullOrWhiteSpace(request.ForwardAddresses)) {
+                return BadRequest(new { error = "Forward addresses cannot be empty when forwarding is enabled." });
+            }
 
             string normalizedUserName = request.UserName.Trim().ToLowerInvariant();
+            string? normalizedForwardAddresses = string.IsNullOrWhiteSpace(request.ForwardAddresses)
+                ? null
+                : request.ForwardAddresses.Trim();
 
             long userId = await _dbService.CreateUserAsync(
                 normalizedUserName,
@@ -213,6 +261,9 @@ namespace lsMailServer.RestApi
                 request.StorageQuotaBytes,
                 request.MaxDailySends,
                 request.AllowedSendAs,
+                request.ForwardEnabled,
+                normalizedForwardAddresses,
+                request.ForwardKeepLocalCopy,
                 cancellationToken);
 
             if (userId == -1) {
@@ -236,6 +287,9 @@ namespace lsMailServer.RestApi
                 MaxDailySends: createdUser.Value.QuotaMaxDailySends,
                 SentCountToday: createdUser.Value.QuotaSentCountToday,
                 AllowedSendAs: createdUser.Value.AllowedSendAs,
+                ForwardEnabled: createdUser.Value.ForwardEnabled,
+                ForwardAddresses: createdUser.Value.ForwardAddresses,
+                ForwardKeepLocalCopy: createdUser.Value.ForwardKeepLocalCopy,
                 CreateDate: createdUser.Value.CreateDate,
                 LastLoginDate: createdUser.Value.LastLoginDate,
                 IsEnabled: createdUser.Value.IsEnabled
@@ -266,6 +320,14 @@ namespace lsMailServer.RestApi
                 return BadRequest(new { error = "Invalid User ID format." });
             }
 
+            if (request.ForwardEnabled == true && string.IsNullOrWhiteSpace(request.ForwardAddresses)) {
+                return BadRequest(new { error = "Forward addresses cannot be empty when forwarding is enabled." });
+            }
+
+            string? normalizedForwardAddresses = request.ForwardAddresses == null
+                ? null
+                : request.ForwardAddresses.Trim();
+
             bool updated = await _dbService.UpdateUserAsync(
                 parsedUserId,
                 request.Password,
@@ -274,6 +336,9 @@ namespace lsMailServer.RestApi
                 request.StorageQuotaBytes,
                 request.MaxDailySends,
                 request.AllowedSendAs,
+                request.ForwardEnabled,
+                normalizedForwardAddresses,
+                request.ForwardKeepLocalCopy,
                 cancellationToken);
 
             if (!updated) {

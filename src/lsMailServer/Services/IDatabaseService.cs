@@ -134,6 +134,15 @@
         /// Optional semicolon-separated list of delegated sender addresses or domain wildcards
         /// (e.g., <c>"*@example.com; billing@partner.com"</c>) that this user is permitted to send as or on behalf of.
         /// </param>
+        /// <param name="forwardEnabled">
+        /// Indicates whether incoming message forwarding is initially enabled for this mailbox.
+        /// </param>
+        /// <param name="forwardAddresses">
+        /// Optional semicolon- or comma-separated list of destination email addresses to forward incoming mail to.
+        /// </param>
+        /// <param name="forwardKeepLocalCopy">
+        /// Indicates whether a copy of forwarded messages should also be delivered to the local mailbox when forwarding is enabled.
+        /// </param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>
         /// The generated unique 64-bit user ID if creation succeeds;
@@ -147,6 +156,9 @@
             long quotaMailboxSize,
             int quotaMaxDailySends,
             string? allowedSendAs,
+            bool forwardEnabled = false,
+            string? forwardAddresses = null,
+            bool forwardKeepLocalCopy = true,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -162,6 +174,16 @@
         /// Optional semicolon-separated list of delegated sender addresses or domain wildcards
         /// (e.g., <c>"*@example.com; billing@partner.com"</c>) that this user is permitted to send as or on behalf of.
         /// </param>
+        /// <param name="forwardEnabled">
+        /// Indicates whether incoming message forwarding is enabled for this mailbox, or <see langword="null"/> to leave unchanged.
+        /// </param>
+        /// <param name="forwardAddresses">
+        /// Optional semicolon- or comma-separated list of destination email addresses to forward incoming mail to.
+        /// </param>
+        /// <param name="forwardKeepLocalCopy">
+        /// Indicates whether a copy of forwarded messages should also be delivered to the local mailbox when forwarding is enabled,
+        /// or <see langword="null"/> to leave unchanged.
+        /// </param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>
         /// <see langword="true"/> if the user record was successfully updated;
@@ -175,6 +197,9 @@
             long? quotaMailboxSize = null,
             int? quotaMaxDailySends = null,
             string? allowedSendAs = null,
+            bool? forwardEnabled = null,
+            string? forwardAddresses = null,
+            bool? forwardKeepLocalCopy = null,
             CancellationToken cancellationToken = default);
 
         /// <summary>

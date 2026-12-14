@@ -95,6 +95,9 @@ namespace lsMailServer.Services
                     QuotaSentCountToday INTEGER NOT NULL DEFAULT 0,
                     QuotaLastSendDate TEXT NOT NULL,
                     AllowedSendAs TEXT NULL,
+                    ForwardEnabled INTEGER NOT NULL DEFAULT 0,
+                    ForwardAddresses TEXT NULL,
+                    ForwardKeepLocalCopy INTEGER NOT NULL DEFAULT 1,
                     CreateDate TEXT NOT NULL,
                     LastLoginDate TEXT NULL,
                     Enabled INTEGER NOT NULL DEFAULT 1
@@ -129,6 +132,11 @@ namespace lsMailServer.Services
 
             // v1.1 - Send-As / Send-on-Behalf delegation
             EnsureColumnExists(connection, "Users", "AllowedSendAs", "TEXT NULL");
+
+            // v1.2 - Mailbox message forwarding
+            EnsureColumnExists(connection, "Users", "ForwardEnabled", "INTEGER NOT NULL DEFAULT 0");
+            EnsureColumnExists(connection, "Users", "ForwardAddresses", "TEXT NULL");
+            EnsureColumnExists(connection, "Users", "ForwardKeepLocalCopy", "INTEGER NOT NULL DEFAULT 1");
         }
 
         #endregion
@@ -507,6 +515,9 @@ namespace lsMailServer.Services
                     u.QuotaMaxDailySends,
                     CASE WHEN u.QuotaLastSendDate = @today THEN u.QuotaSentCountToday ELSE 0 END AS QuotaSentCountToday,
                     u.AllowedSendAs,
+                    u.ForwardEnabled,
+                    u.ForwardAddresses,
+                    u.ForwardKeepLocalCopy,
                     u.CreateDate,
                     u.LastLoginDate,
                     u.Enabled,
@@ -516,8 +527,7 @@ namespace lsMailServer.Services
                 WHERE 1=1
             ");
 
-            if (!string.IsNullOrWhiteSpace(search))
-            {
+            if (!string.IsNullOrWhiteSpace(search)) {
                 query.Append(@" AND (
                     u.UserName LIKE @search
                     OR u.UserId IN (SELECT UserId FROM UserEmailAddresses WHERE EmailAddress LIKE @search)
@@ -542,13 +552,15 @@ namespace lsMailServer.Services
             int ordQuotaMaxDailySends = reader.GetOrdinal("QuotaMaxDailySends");
             int ordQuotaSentCountToday = reader.GetOrdinal("QuotaSentCountToday");
             int ordAllowedSendAs = reader.GetOrdinal("AllowedSendAs");
+            int ordForwardEnabled = reader.GetOrdinal("ForwardEnabled");
+            int ordForwardAddresses = reader.GetOrdinal("ForwardAddresses");
+            int ordForwardKeepLocalCopy = reader.GetOrdinal("ForwardKeepLocalCopy");
             int ordCreateDate = reader.GetOrdinal("CreateDate");
             int ordLastLoginDate = reader.GetOrdinal("LastLoginDate");
             int ordEnabled = reader.GetOrdinal("Enabled");
             int ordAllEmails = reader.GetOrdinal("AllEmails");
 
-            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-            {
+            while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) {
                 string emailsString = reader.IsDBNull(ordAllEmails) ? "" : reader.GetString(ordAllEmails);
                 var emailList = emailsString.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries).ToList();
 
@@ -562,6 +574,9 @@ namespace lsMailServer.Services
                     QuotaMaxDailySends: reader.GetInt32(ordQuotaMaxDailySends),
                     QuotaSentCountToday: reader.GetInt32(ordQuotaSentCountToday),
                     AllowedSendAs: reader.IsDBNull(ordAllowedSendAs) ? null : reader.GetString(ordAllowedSendAs),
+                    ForwardEnabled: !reader.IsDBNull(ordForwardEnabled) && reader.GetInt32(ordForwardEnabled) == 1,
+                    ForwardAddresses: reader.IsDBNull(ordForwardAddresses) ? null : reader.GetString(ordForwardAddresses),
+                    ForwardKeepLocalCopy: reader.IsDBNull(ordForwardKeepLocalCopy) || reader.GetInt32(ordForwardKeepLocalCopy) == 1,
                     CreateDate: DateTime.Parse(reader.GetString(ordCreateDate), CultureInfo.InvariantCulture),
                     LastLoginDate: reader.IsDBNull(ordLastLoginDate) ? (DateTime?)null : DateTime.Parse(reader.GetString(ordLastLoginDate), CultureInfo.InvariantCulture),
                     IsEnabled: reader.GetInt32(ordEnabled) == 1
@@ -606,6 +621,9 @@ namespace lsMailServer.Services
                     QuotaMaxDailySends,
                     CASE WHEN QuotaLastSendDate = @today THEN QuotaSentCountToday ELSE 0 END AS QuotaSentCountToday,
                     AllowedSendAs,
+                    ForwardEnabled,
+                    ForwardAddresses,
+                    ForwardKeepLocalCopy,
                     CreateDate,
                     LastLoginDate
                 FROM Users
@@ -624,6 +642,9 @@ namespace lsMailServer.Services
             int maxDailySends;
             int sentCountToday;
             string? allowedSendAs;
+            bool forwardEnabled;
+            string? forwardAddresses;
+            bool forwardKeepLocalCopy;
             DateTime createDate;
             DateTime? lastLoginDate;
 
@@ -631,6 +652,10 @@ namespace lsMailServer.Services
                 if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) {
                     return null;
                 }
+
+                int ordForwardEnabled = reader.GetOrdinal("ForwardEnabled");
+                int ordForwardAddresses = reader.GetOrdinal("ForwardAddresses");
+                int ordForwardKeepLocalCopy = reader.GetOrdinal("ForwardKeepLocalCopy");
 
                 userId = reader.GetInt64(reader.GetOrdinal("UserId"));
                 dbUserName = reader.GetString(reader.GetOrdinal("UserName"));
@@ -641,6 +666,9 @@ namespace lsMailServer.Services
                 maxDailySends = reader.GetInt32(reader.GetOrdinal("QuotaMaxDailySends"));
                 sentCountToday = reader.GetInt32(reader.GetOrdinal("QuotaSentCountToday"));
                 allowedSendAs = reader.IsDBNull(reader.GetOrdinal("AllowedSendAs")) ? null : reader.GetString(reader.GetOrdinal("AllowedSendAs"));
+                forwardEnabled = !reader.IsDBNull(ordForwardEnabled) && reader.GetInt32(ordForwardEnabled) == 1;
+                forwardAddresses = reader.IsDBNull(ordForwardAddresses) ? null : reader.GetString(ordForwardAddresses);
+                forwardKeepLocalCopy = reader.IsDBNull(ordForwardKeepLocalCopy) || reader.GetInt32(ordForwardKeepLocalCopy) == 1;
                 createDate = DateTime.Parse(reader.GetString(reader.GetOrdinal("CreateDate")), CultureInfo.InvariantCulture);
                 lastLoginDate = reader.IsDBNull(reader.GetOrdinal("LastLoginDate")) ? (DateTime?)null : DateTime.Parse(reader.GetString(reader.GetOrdinal("LastLoginDate")), CultureInfo.InvariantCulture);
             }
@@ -671,6 +699,9 @@ namespace lsMailServer.Services
                 QuotaMaxDailySends: maxDailySends,
                 QuotaSentCountToday: sentCountToday,
                 AllowedSendAs: allowedSendAs,
+                ForwardEnabled: forwardEnabled,
+                ForwardAddresses: forwardAddresses,
+                ForwardKeepLocalCopy: forwardKeepLocalCopy,
                 CreateDate: createDate,
                 LastLoginDate: lastLoginDate,
                 IsEnabled: enabled
@@ -694,6 +725,15 @@ namespace lsMailServer.Services
         /// Optional semicolon-separated list of delegated sender addresses or domain wildcards
         /// (e.g., <c>"*@example.com; billing@partner.com"</c>) that this user is permitted to send as or on behalf of.
         /// </param>
+        /// <param name="forwardEnabled">
+        /// Indicates whether incoming message forwarding is initially enabled for this mailbox.
+        /// </param>
+        /// <param name="forwardAddresses">
+        /// Optional semicolon- or comma-separated list of destination email addresses to forward incoming mail to.
+        /// </param>
+        /// <param name="forwardKeepLocalCopy">
+        /// Indicates whether a copy of forwarded messages should also be delivered to the local mailbox when forwarding is enabled.
+        /// </param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>
         /// The generated unique 64-bit user ID if creation succeeds;
@@ -707,6 +747,9 @@ namespace lsMailServer.Services
             long quotaMailboxSize,
             int quotaMaxDailySends,
             string? allowedSendAs,
+            bool forwardEnabled = false,
+            string? forwardAddresses = null,
+            bool forwardKeepLocalCopy = true,
             CancellationToken cancellationToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(userName);
@@ -727,12 +770,16 @@ namespace lsMailServer.Services
                         UserId, UserName, PasswordHash, PasswordSalt, Enabled,
                         Description, QuotaMailboxSize, QuotaCurrentUsageBytes,
                         QuotaMaxDailySends, QuotaSentCountToday,
-                        QuotaLastSendDate, AllowedSendAs, CreateDate
+                        QuotaLastSendDate, AllowedSendAs,
+                        ForwardEnabled, ForwardAddresses, ForwardKeepLocalCopy,
+                        CreateDate
                     )
                     VALUES (
                         @userId, @userName, @passwordHash, @passwordSalt, @enabled,
                         @description, @quotaSize, 0, @maxDailySends, 0,
-                        @quotaDate, @allowedSendAs, @createDate
+                        @quotaDate, @allowedSendAs,
+                        @forwardEnabled, @forwardAddresses, @forwardKeepLocalCopy,
+                        @createDate
                     );
                 ";
 
@@ -746,6 +793,9 @@ namespace lsMailServer.Services
                 cmd.Parameters.AddWithValue("@maxDailySends", quotaMaxDailySends);
                 cmd.Parameters.AddWithValue("@quotaDate", today);
                 cmd.Parameters.AddWithValue("@allowedSendAs", (object?)allowedSendAs ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@forwardEnabled", forwardEnabled ? 1 : 0);
+                cmd.Parameters.AddWithValue("@forwardAddresses", (object?)forwardAddresses ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@forwardKeepLocalCopy", forwardKeepLocalCopy ? 1 : 0);
                 cmd.Parameters.AddWithValue("@createDate", createDate);
 
                 await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
@@ -775,6 +825,16 @@ namespace lsMailServer.Services
         /// Optional semicolon-separated list of delegated sender addresses or domain wildcards
         /// (e.g., <c>"*@example.com; billing@partner.com"</c>) that this user is permitted to send as or on behalf of.
         /// </param>
+        /// <param name="forwardEnabled">
+        /// Indicates whether incoming message forwarding is enabled for this mailbox, or <see langword="null"/> to leave unchanged.
+        /// </param>
+        /// <param name="forwardAddresses">
+        /// Optional semicolon- or comma-separated list of destination email addresses to forward incoming mail to.
+        /// </param>
+        /// <param name="forwardKeepLocalCopy">
+        /// Indicates whether a copy of forwarded messages should also be delivered to the local mailbox when forwarding is enabled,
+        /// or <see langword="null"/> to leave unchanged.
+        /// </param>
         /// <param name="cancellationToken">A token to monitor for cancellation requests.</param>
         /// <returns>
         /// <see langword="true"/> if the user record was successfully updated (at least one row affected);
@@ -788,6 +848,9 @@ namespace lsMailServer.Services
             long? quotaMailboxSize = null,
             int? quotaMaxDailySends = null,
             string? allowedSendAs = null,
+            bool? forwardEnabled = null,
+            string? forwardAddresses = null,
+            bool? forwardKeepLocalCopy = null,
             CancellationToken cancellationToken = default)
         {
             string? passwordHash = null;
@@ -809,7 +872,10 @@ namespace lsMailServer.Services
                     Enabled = COALESCE(@enabled, Enabled),
                     QuotaMailboxSize = COALESCE(@quotaMailboxSize, QuotaMailboxSize),
                     QuotaMaxDailySends = COALESCE(@quotaMaxDailySends, QuotaMaxDailySends),
-                    AllowedSendAs = @allowedSendAs
+                    AllowedSendAs = @allowedSendAs,
+                    ForwardEnabled = COALESCE(@forwardEnabled, ForwardEnabled),
+                    ForwardAddresses = @forwardAddresses,
+                    ForwardKeepLocalCopy = COALESCE(@forwardKeepLocalCopy, ForwardKeepLocalCopy)
                 WHERE UserId = @userId;
             ";
 
@@ -821,6 +887,9 @@ namespace lsMailServer.Services
             cmd.Parameters.AddWithValue("@quotaMailboxSize", (object?)quotaMailboxSize ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@quotaMaxDailySends", (object?)quotaMaxDailySends ?? DBNull.Value);
             cmd.Parameters.AddWithValue("@allowedSendAs", (object?)allowedSendAs ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@forwardEnabled", forwardEnabled.HasValue ? (forwardEnabled.Value ? 1 : 0) : DBNull.Value);
+            cmd.Parameters.AddWithValue("@forwardAddresses", (object?)forwardAddresses ?? DBNull.Value);
+            cmd.Parameters.AddWithValue("@forwardKeepLocalCopy", forwardKeepLocalCopy.HasValue ? (forwardKeepLocalCopy.Value ? 1 : 0) : DBNull.Value);
 
             int affectedRows = await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 
@@ -911,6 +980,9 @@ namespace lsMailServer.Services
                     u.QuotaMaxDailySends,
                     u.QuotaSentCountToday,
                     u.AllowedSendAs,
+                    u.ForwardEnabled,
+                    u.ForwardAddresses,
+                    u.ForwardKeepLocalCopy,
                     u.CreateDate,
                     u.LastLoginDate,
                     u.enabled,
@@ -939,6 +1011,9 @@ namespace lsMailServer.Services
                 int ordQuotaMaxDailySends = reader.GetOrdinal("QuotaMaxDailySends");
                 int ordQuotaSentCountToday = reader.GetOrdinal("QuotaSentCountToday");
                 int ordAllowedSendAs = reader.GetOrdinal("AllowedSendAs");
+                int ordForwardEnabled = reader.GetOrdinal("ForwardEnabled");
+                int ordForwardAddresses = reader.GetOrdinal("ForwardAddresses");
+                int ordForwardKeepLocalCopy = reader.GetOrdinal("ForwardKeepLocalCopy");
                 int ordCreateDate = reader.GetOrdinal("CreateDate");
                 int ordLastLoginDate = reader.GetOrdinal("LastLoginDate");
                 int ordEnabled = reader.GetOrdinal("Enabled");
@@ -952,6 +1027,9 @@ namespace lsMailServer.Services
                 int maxDailySends = reader.GetInt32(ordQuotaMaxDailySends);
                 int sentCountToday = reader.GetInt32(ordQuotaSentCountToday);
                 string? allowedSendAs = reader.IsDBNull(ordAllowedSendAs) ? null : reader.GetString(ordAllowedSendAs);
+                bool forwardEnabled = !reader.IsDBNull(ordForwardEnabled) && reader.GetInt32(ordForwardEnabled) == 1;
+                string? forwardAddresses = reader.IsDBNull(ordForwardAddresses) ? null : reader.GetString(ordForwardAddresses);
+                bool forwardKeepLocalCopy = reader.IsDBNull(ordForwardKeepLocalCopy) || reader.GetInt32(ordForwardKeepLocalCopy) == 1;
                 DateTime createDate = DateTime.Parse(reader.GetString(ordCreateDate));
                 DateTime? lastLoginDate = reader.IsDBNull(ordLastLoginDate) ? (DateTime?)null : DateTime.Parse(reader.GetString(ordLastLoginDate));
                 bool enabled = reader.GetInt32(ordEnabled) == 1;
@@ -969,6 +1047,9 @@ namespace lsMailServer.Services
                     QuotaMaxDailySends: maxDailySends,
                     QuotaSentCountToday: sentCountToday,
                     AllowedSendAs: allowedSendAs,
+                    ForwardEnabled: forwardEnabled,
+                    ForwardAddresses: forwardAddresses,
+                    ForwardKeepLocalCopy: forwardKeepLocalCopy,
                     CreateDate: createDate,
                     LastLoginDate: lastLoginDate,
                     IsEnabled: enabled

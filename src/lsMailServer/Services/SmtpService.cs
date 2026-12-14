@@ -426,6 +426,11 @@ namespace lsMailServer.Services
                 return;
             }
 
+            if (message.Received?.Length > 20) {
+                eArgs.Response = new(550, new(5, 4, 6), "Routing loop detected.");
+                return;
+            }
+
             try {
                 var from = eArgs.Session.From!;                        
 
@@ -442,13 +447,55 @@ namespace lsMailServer.Services
                         UserInfo? user = await _dbService.ResolveUserAsync(recipient.Mailbox);
                         // Local user
                         if (user != null) {
-                            await _mailStoreService.StoreMessageAsync(
-                                user.Value.UserName, 
-                                "Inbox", 
-                                eArgs.Stream, 
-                                [], 
-                                DateTime.Now,
-                                message);
+                            bool keepLocalCopy = true;
+                            // Handle email forwarding if enabled for the user.
+                            if (user.Value.ForwardEnabled && !string.IsNullOrEmpty(user.Value.ForwardAddresses)) {
+                                if (!string.IsNullOrEmpty(from.Mailbox) && !message.Header.Contains("X-lsMailServer-Forwarded")) {
+                                    keepLocalCopy = user.Value.ForwardKeepLocalCopy;
+                                    var forwardAddresses = user.Value.ForwardAddresses.Split([',',';'], StringSplitOptions.RemoveEmptyEntries);
+                                    foreach (var forwardAddress in forwardAddresses) {
+                                        UserInfo? forwardUser = await _dbService.ResolveUserAsync(forwardAddress);
+                                        if (forwardUser != null) {
+                                            await _mailStoreService.StoreMessageAsync(
+                                                forwardUser.Value.UserName,
+                                                "Inbox",
+                                                eArgs.Stream,
+                                                [],
+                                                DateTime.Now,
+                                                message);
+                                        }
+                                        else {
+                                            // Add a custom header for loop detection forwarded messages and prevent infinite loops.
+                                            using var tempStream =  _mailStoreService.CreateTempMessageStream();
+                                            await tempStream.WriteAsync(System.Text.Encoding.UTF8.GetBytes($"X-lsMailServer-Forwarded: {forwardAddress}\r\n"));
+                                            eArgs.Stream.Position = 0;
+                                            await eArgs.Stream.CopyToAsync(tempStream);
+                                            tempStream.Position = 0;
+
+                                            await _relayServer.StoreMessageAsync(
+                                                recipient.Mailbox,
+                                                forwardAddress.Trim(),
+                                                from.SmtpUtf8,
+                                                tempStream,
+                                                null,
+                                                null,
+                                                SMTP_t_DSN_Ret.FullMessage,
+                                                recipient.Notify
+                                            );
+                                        }
+                                    }
+                                }                                
+                            }
+
+                            if (keepLocalCopy) {
+                                await _mailStoreService.StoreMessageAsync(
+                                    user.Value.UserName, 
+                                    "Inbox", 
+                                    eArgs.Stream, 
+                                    [], 
+                                    DateTime.Now,
+                                    message);
+                            }
 
                             continue;
                         }
@@ -604,6 +651,8 @@ namespace lsMailServer.Services
         #endregion
 
 
+        #region method VerifyRecipientWithSmartHostAsync
+
         /// <summary>
         /// Performs a live SMTP recipient verification callout (EHLO -> MAIL FROM -> RCPT TO -> QUIT)
         /// against the configured Smart Host and returns the downstream SMTP response.
@@ -667,6 +716,8 @@ namespace lsMailServer.Services
                 return new SMTP_ServerResponse(451, new (4, 4, 1), "Downstream mail server temporarily unavailable.");
             }
         }
+
+        #endregion
         
         #region method GetSessions
 
