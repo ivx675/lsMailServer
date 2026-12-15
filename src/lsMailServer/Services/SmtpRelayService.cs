@@ -1042,7 +1042,37 @@ namespace lsMailServer.Services
             using var tmpStream = new MemoryStreamEx();
             await dsnMessage.ToStreamAsync(tmpStream,cancellationToken: cancellationToken);
 
-            // Queue the DSN with MAIL FROM:<> and NOTIFY=NEVER to prevent bounce loops
+            // 1. Sign message with DKIM, if enabled
+            byte[]? dkimHeader = null;
+            if (!string.IsNullOrWhiteSpace(metadata.EnvelopeSender)) {
+                var domain = await _dbService.GetDomainAsync(new MailAddress(metadata.EnvelopeSender).Host);        
+                if(domain != null && domain.IsDkimEnabled) {
+                    if(string.IsNullOrEmpty(domain.DkimPrivateKey)) {
+                        _logger.LogWarning("DKIM signing is enabled, but private key is missing.");
+                    }
+                    else if(string.IsNullOrEmpty(domain.DkimSelector)) {
+                        _logger.LogWarning("DKIM selector value is not specified.");
+                    } 
+                    else {
+                        tmpStream.Position = 0;
+                        string dkimSignature = await DkimService.CreateSignatureHeaderAsync(
+                            tmpStream,
+                            domain.Name,
+                            domain.DkimSelector,
+                            domain.DkimPrivateKey,
+                            null,
+                            cancellationToken);
+
+                        dkimHeader = Encoding.ASCII.GetBytes($"DKIM-Signature: {dkimSignature}\r\n");
+                    }
+                }
+                tmpStream.Position = 0;
+                if (dkimHeader != null) {
+                    await tmpStream.WriteAsync(dkimHeader, cancellationToken);
+                }
+            }
+
+            // 2. Queue the DSN with MAIL FROM:<> and NOTIFY=NEVER to prevent bounce loops
             tmpStream.Position = 0;
             await StoreMessageAsync(
                 mailFrom: string.Empty,
@@ -1101,25 +1131,27 @@ namespace lsMailServer.Services
 
             // 1. Sign message with DKIM, if enabled
             byte[]? dkimHeader = null;
-            var domain = await _dbService.GetDomainAsync(new MailAddress(mailFrom).Host);        
-            if(domain != null && domain.IsDkimEnabled) {
-                if(string.IsNullOrEmpty(domain.DkimPrivateKey)) {
-                    _logger.LogWarning("DKIM signing is enabled, but private key is missing.");
-                }
-                else if(string.IsNullOrEmpty(domain.DkimSelector)) {
-                    _logger.LogWarning("DKIM selector value is not specified.");
-                } 
-                else {
-                    stream.Position = 0;
-                    string dkimSignature = await DkimService.CreateSignatureHeaderAsync(
-                        stream,
-                        domain.Name,
-                        domain.DkimSelector,
-                        domain.DkimPrivateKey,
-                        null,
-                        cancellationToken);
+            if (!string.IsNullOrWhiteSpace(mailFrom)) {
+                var domain = await _dbService.GetDomainAsync(new MailAddress(mailFrom).Host);        
+                if(domain != null && domain.IsDkimEnabled) {
+                    if(string.IsNullOrEmpty(domain.DkimPrivateKey)) {
+                        _logger.LogWarning("DKIM signing is enabled, but private key is missing.");
+                    }
+                    else if(string.IsNullOrEmpty(domain.DkimSelector)) {
+                        _logger.LogWarning("DKIM selector value is not specified.");
+                    } 
+                    else {
+                        stream.Position = 0;
+                        string dkimSignature = await DkimService.CreateSignatureHeaderAsync(
+                            stream,
+                            domain.Name,
+                            domain.DkimSelector,
+                            domain.DkimPrivateKey,
+                            null,
+                            cancellationToken);
 
-                    dkimHeader = Encoding.ASCII.GetBytes($"DKIM-Signature: {dkimSignature}\r\n");
+                        dkimHeader = Encoding.ASCII.GetBytes($"DKIM-Signature: {dkimSignature}\r\n");
+                    }
                 }
             }
 
