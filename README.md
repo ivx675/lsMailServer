@@ -47,15 +47,15 @@ docker pull ivx675/lsmailserver:latest
 Run the container:
 
 ```bash
-docker run -d \
-  --name lsmailserver \
-  -p 25:25 \
-  -p 465:465 \
-  -p 110:110 \
-  -p 143:143 \
-  -p 995:995 \
-  -p 993:993 \
-  -p 5001:5001 \
+docker run -d `
+  --name lsmailserver `
+  -p 25:25 `
+  -p 465:465 `
+  -p 110:110 `
+  -p 143:143 `
+  -p 995:995 `
+  -p 993:993 `
+  -p 5001:5001 `
   ivx675/lsmailserver:latest
 ```
 
