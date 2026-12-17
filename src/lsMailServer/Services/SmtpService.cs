@@ -219,19 +219,21 @@ namespace lsMailServer.Services
         /// <param name="eArgs">The <c>MAIL FROM</c> event arguments containing the sender address and SMTP response.</param>
         private async Task MailFromAsync(SMTP_e_MailFrom eArgs)
         {
-            try{
-                IPAddress remoteIP = eArgs.Session.RemoteEndPoint.Address;
+            string fromAddress = eArgs.MailFrom.Address?.ToString() ?? "";
 
-                if(_serverMode == ServerMode.AuthenticatedRelayOnly && !eArgs.Session.IsAuthenticated) {
+            try{
+                IPAddress remoteIP = eArgs.Session.RemoteEndPoint.Address;                
+
+                if (_serverMode == ServerMode.AuthenticatedRelayOnly && !eArgs.Session.IsAuthenticated) {
                     eArgs.Response = new(530, new(5, 7, 0), "Authentication required.");
                     return;
                 }
 
                 if (_serverMode == ServerMode.FullServer || _serverMode == ServerMode.LocalOnly) {                
                     // Local domain, check if aaddress exists.
-                    if (await _dbService.DomainExistsAsync(eArgs.MailFrom.Domain)) {
-                        if(!await _dbService.EmailAddressExistsAsync(eArgs.MailFrom.Mailbox)) {
-                            eArgs.Response = new (550, new (5, 1, 1), $"Sender address '{eArgs.MailFrom.Mailbox}' does not exist.");
+                    if (eArgs.MailFrom.Address != null && await _dbService.DomainExistsAsync(eArgs.MailFrom.Address.Domain)) {
+                        if(!await _dbService.EmailAddressExistsAsync(fromAddress)) {
+                            eArgs.Response = new (550, new (5, 1, 1), $"Sender address '{fromAddress}' does not exist.");
 
                             return;
                         }
@@ -241,7 +243,7 @@ namespace lsMailServer.Services
                         var user = await _dbService.GetUserAsync(eArgs.Session.AuthenticatedUserIdentity.Name);
                         if (user != null) {
                             // Check if the authenticated user is allowed to send as the envelope MAIL FROM address.
-                            var result = SendAsPolicy.Evaluate(eArgs.MailFrom.Mailbox, user.Value.EmailAddresses, user.Value.AllowedSendAs, null);
+                            var result = SendAsPolicy.Evaluate(fromAddress, user.Value.EmailAddresses, user.Value.AllowedSendAs, null);
                             if (!result.IsAllowed) {
                                 eArgs.Response = result.DenialResponse!;
 
@@ -258,9 +260,9 @@ namespace lsMailServer.Services
                     }
                 }
                 
-                // Check non-authetnticated users for PTR(HELO name match) -> SPF -> MX -> domain.
+                // Check non-authetnticated users for SPF -> MX -> domain.
                 if(_validateSender && !eArgs.Session.IsAuthenticated && !IsLanOrLocalIp(remoteIP)){
-                    var result = await SMTP_SenderValidator.ValidateAsync(remoteIP,eArgs.Session.EhloHost!,eArgs.MailFrom.Mailbox);
+                    var result = await SMTP_SenderValidator.ValidateAsync(remoteIP,eArgs.Session.EhloHost!,fromAddress);
                     eArgs.Response = result.Response;
                 }
             }
@@ -268,7 +270,7 @@ namespace lsMailServer.Services
                 _logger.LogError(
                     ex,
                     "Error during SMTP MAIL FROM validation for '{MailFrom}' from {RemoteIp} (Session: {SessionId}).",
-                    eArgs.MailFrom?.Mailbox,
+                    fromAddress,
                     eArgs.Session.RemoteEndPoint?.Address,
                     eArgs.Session.ID);
             }
@@ -285,6 +287,8 @@ namespace lsMailServer.Services
         /// <param name="eArgs">The <c>RCPT TO</c> event arguments containing the recipient address and SMTP response.</param>
         private async Task RcptToAsync(SMTP_e_RcptTo eArgs)
         {
+            string toAddress = eArgs.RcptTo.Address.ToString();
+
             try {
                 if (_serverMode == ServerMode.AuthenticatedRelayOnly) {
                     eArgs.Response = new SMTP_ServerResponse(250, new SMTP_t_EnhancedStatusCode(2,1,5), "Recipient ok.");
@@ -300,8 +304,8 @@ namespace lsMailServer.Services
                 }
 
                 // Check if the email exists and is domain and user is enabled
-                if (await _dbService.EmailAddressExistsAsync(eArgs.RcptTo.Mailbox)) {
-                    var user = await _dbService.ResolveUserAsync(eArgs.RcptTo.Mailbox);
+                if (await _dbService.EmailAddressExistsAsync(toAddress)) {
+                    var user = await _dbService.ResolveUserAsync(toAddress);
                     if (user == null) {
                         _logger.LogError("Error during RCPT TO validation.");
                         eArgs.Response = new SMTP_ServerResponse(451, null, "Temporary error during recipient validation.");
@@ -324,7 +328,7 @@ namespace lsMailServer.Services
                     }
 
                     // Check if the domain exists and is enabled
-                    if (await _dbService.DomainExistsAsync(eArgs.RcptTo.Domain)) {
+                    if (await _dbService.DomainExistsAsync(eArgs.RcptTo.Address.Domain)) {
                         eArgs.Response = new SMTP_ServerResponse(550, new SMTP_t_EnhancedStatusCode(5,1,1), "User unknown.");
                     }
                     else if (eArgs.Session.IsAuthenticated) {
@@ -339,7 +343,7 @@ namespace lsMailServer.Services
                 _logger.LogError(
                     ex,
                     "Error during SMTP RCPT TO validation for '{RcptTo}' from {RemoteIp} (Session: {SessionId}).",
-                    eArgs.RcptTo?.Mailbox,
+                    toAddress,
                     eArgs.Session.RemoteEndPoint?.Address,
                     eArgs.Session.ID);
                 eArgs.Response = new SMTP_ServerResponse(451, null, "Temporary error during recipient validation.");
@@ -443,14 +447,16 @@ namespace lsMailServer.Services
                 }
 
                 foreach(var recipient in eArgs.Session.To) {
+                    string toAddress = recipient.Address.ToString();
+
                     if (_serverMode == ServerMode.FullServer || _serverMode == ServerMode.LocalOnly) {
-                        UserInfo? user = await _dbService.ResolveUserAsync(recipient.Mailbox);
+                        UserInfo? user = await _dbService.ResolveUserAsync(toAddress);
                         // Local user
                         if (user != null) {
                             bool keepLocalCopy = true;
                             // Handle email forwarding if enabled for the user.
                             if (user.Value.ForwardEnabled && !string.IsNullOrEmpty(user.Value.ForwardAddresses)) {
-                                if (!string.IsNullOrEmpty(from.Mailbox) && !message.Header.Contains("X-lsMailServer-Forwarded")) {
+                                if (from.Address != null && !message.Header.Contains("X-lsMailServer-Forwarded")) {
                                     keepLocalCopy = user.Value.ForwardKeepLocalCopy;
                                     var forwardAddresses = user.Value.ForwardAddresses.Split([',',';'], StringSplitOptions.RemoveEmptyEntries);
                                     foreach (var forwardAddress in forwardAddresses) {
@@ -483,7 +489,7 @@ namespace lsMailServer.Services
                                             tempStream.Position = 0;
 
                                             await _relayServer.StoreMessageAsync(
-                                                recipient.Mailbox,
+                                                toAddress,
                                                 forwardAddress.Trim(),
                                                 from.SmtpUtf8,
                                                 tempStream,
@@ -518,8 +524,8 @@ namespace lsMailServer.Services
                     // External recipient (relay)
                     else {
                         await _relayServer.StoreMessageAsync(
-                            from.Mailbox,
-                            recipient.Mailbox,
+                            from.Address?.ToString() ?? string.Empty,
+                            toAddress,
                             from.SmtpUtf8,
                             eArgs.Stream,
                             from.ENVID,
@@ -678,8 +684,8 @@ namespace lsMailServer.Services
                 return new SMTP_ServerResponse(451, new (4, 3, 0), "Gateway smart host is not configured.");
             }
 
-            string normalizedFrom = string.IsNullOrWhiteSpace(mailFrom.Mailbox) ? string.Empty : mailFrom.Mailbox.Trim();
-            string normalizedRcpt = rcptTo.Mailbox.Trim();
+            string normalizedFrom = mailFrom.Address != null ? mailFrom.Address.ToString() : string.Empty;
+            string normalizedRcpt = rcptTo.Address.ToString();
 
             using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeoutCts.CancelAfter(TimeSpan.FromSeconds(30));
