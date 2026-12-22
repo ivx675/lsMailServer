@@ -571,7 +571,6 @@ namespace lsMailServer.Services
                 _smtpServer.Stop();
             }
 
-
             var generalSettings = _configuration.GetSection("General").Get<GeneralSettings>() ?? new();
             var settings = _configuration.GetSection("SmtpServer").Get<SmtpServerSettings>() ?? new();
 
