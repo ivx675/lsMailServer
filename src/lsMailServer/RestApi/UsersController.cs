@@ -1,4 +1,5 @@
 ﻿using lsMailServer.Services;
+using LumiSoft.Net;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Globalization;
@@ -250,8 +251,19 @@ namespace lsMailServer.RestApi
             if (request.ForwardEnabled && string.IsNullOrWhiteSpace(request.ForwardAddresses)) {
                 return BadRequest(new { error = "Forward addresses cannot be empty when forwarding is enabled." });
             }
+            if (!IsValidUserName(request.UserName)) {
+                return BadRequest(new { error = "The user login name is invalid. Use 1–64 characters, including letters, numbers, and the symbols . _ - @." });
+            }
+            if(request.ForwardAddresses != null) {
+                var emails = request.ForwardAddresses.Split([',',';'],StringSplitOptions.RemoveEmptyEntries);
+                foreach(var email in emails) {
+                    if (!IsValidEmail(email)) {
+                        return BadRequest(new { error = $"Forward addresses contains an invalid email address: '{email}'." });
+                    }
+                }
+            }
 
-            string normalizedUserName = request.UserName.Trim().ToLowerInvariant();
+            string normalizedUserName = request.UserName.Trim();
             string? normalizedForwardAddresses = string.IsNullOrWhiteSpace(request.ForwardAddresses)
                 ? null
                 : request.ForwardAddresses.Trim();
@@ -322,9 +334,16 @@ namespace lsMailServer.RestApi
             if (!long.TryParse(userId, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsedUserId)) {
                 return BadRequest(new { error = "Invalid User ID format." });
             }
-
             if (request.ForwardEnabled == true && string.IsNullOrWhiteSpace(request.ForwardAddresses)) {
                 return BadRequest(new { error = "Forward addresses cannot be empty when forwarding is enabled." });
+            }
+            if(request.ForwardAddresses != null) {
+                var emails = request.ForwardAddresses.Split([',',';'],StringSplitOptions.RemoveEmptyEntries);
+                foreach(var email in emails) {
+                    if (!IsValidEmail(email)) {
+                        return BadRequest(new { error = $"Forward addresses contains an invalid email address: '{email}'." });
+                    }
+                }
             }
 
             string? normalizedForwardAddresses = request.ForwardAddresses == null
@@ -405,12 +424,14 @@ namespace lsMailServer.RestApi
             if (!long.TryParse(userId, NumberStyles.Integer, CultureInfo.InvariantCulture, out long parsedUserId)) {
                 return BadRequest(new { error = "Invalid User ID format." });
             }
-
-            if (request is null || string.IsNullOrWhiteSpace(request.EmailAddress)) {
-                return BadRequest(new { error = "Email address cannot be empty." });
+             
+            if (!IsValidEmail(request.EmailAddress)) {
+                return BadRequest(new { error = "Invalid email address format." });
             }
-
-            string normalizedEmail = request.EmailAddress.Trim().ToLowerInvariant();
+            if (!AddrSpec.TryParse(request.EmailAddress, out AddrSpec? parsedEmail)) {
+                return BadRequest(new { error = "Invalid email address format." });
+            }
+            string normalizedEmail = parsedEmail.ToString();
 
             string? error = await _dbService.CreateEmailAddressAsync(parsedUserId, normalizedEmail, cancellationToken);
             if (error is not null) {
@@ -455,5 +476,69 @@ namespace lsMailServer.RestApi
 
             return NoContent();
         }
+
+
+        #region method IsValidUserName
+
+        /// <summary>
+        /// Checks whether the specified string is a valid user login name.
+        /// </summary>
+        /// <param name="userName">The user login name to validate. Unicode characters are supported.</param>
+        /// <returns>
+        /// <c>true</c> if the user login name has a valid syntax; otherwise, <c>false</c>.
+        /// </returns>
+        /// <remarks>
+        /// A valid user login name must contain between 1 and 64 characters and may consist of
+        /// Unicode letters, digits, periods, underscores, hyphens, and at signs.
+        /// </remarks>
+        private static bool IsValidUserName(string? userName)
+        {
+            if (string.IsNullOrWhiteSpace(userName) || userName.Length > 64)
+                return false;
+
+            foreach (char c in userName) {
+                if (!char.IsLetterOrDigit(c) &&
+                    c != '.' && c != '_' && c != '-' && c != '@')
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        #endregion
+
+        #region static method IsValidEmail
+
+        /// <summary>
+        /// Checks whether the specified string is a valid email address.
+        /// </summary>
+        /// <param name="email">The email address to validate. Unicode characters are supported.</param>
+        /// <returns>
+        /// <c>true</c> if the email address is valid; otherwise, <c>false</c>.
+        /// </returns>
+        /// <remarks>
+        /// A valid email address must have a dot-atom local part and a valid domain name.
+        /// Quoted local parts and domain literals are not allowed.
+        /// </remarks>
+        private static bool IsValidEmail(string? email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return false;
+
+            if (!AddrSpec.TryParse(email, out AddrSpec? parsedEmail) 
+                || !parsedEmail.IsDotAtomLocalPart 
+                || parsedEmail.IsDomainLiteral
+                || !DomainsController.IsValidDomainName(parsedEmail.Domain)) {
+
+                return false;
+            }
+
+            return true;
+        }
+
+        #endregion
+
     }
 }

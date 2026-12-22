@@ -146,6 +146,9 @@ namespace lsMailServer.RestApi
             if (string.IsNullOrWhiteSpace(request.DomainName)) {
                 return BadRequest(new { error = "Domain name cannot be empty." });
             }
+            if (!IsValidDomainName(request.DomainName)) {
+                return BadRequest(new { error = "Domain name is invalid." });
+            }
 
             var normalizedDomainName = request.DomainName.Trim().ToLowerInvariant();
             var trimmedDescription = request.Description?.Trim();
@@ -285,5 +288,49 @@ namespace lsMailServer.RestApi
                 DnsRecordValue = dnsRecordValue
             });
         }
-    }    
+
+
+        #region static method IsValidDomainName
+
+        /// <summary>
+        /// Checks whether the specified string is a valid domain name.
+        /// </summary>
+        /// <param name="domain">The domain name to validate. Unicode characters are supported.</param>
+        /// <returns>
+        /// <c>true</c> if the domain name has a valid basic syntax; otherwise, <c>false</c>.
+        /// </returns>
+        /// <remarks>
+        /// A valid domain name must contain at least two labels separated by dots and must not exceed
+        /// 253 characters. Each label must contain between 1 and 63 characters, consist only of
+        /// letters, digits, or hyphens, and must not begin or end with a hyphen.
+        /// This method does not perform DNS lookups or validate IDN encoding and DNS byte-length limits.
+        /// </remarks>
+        internal static bool IsValidDomainName(string? domain)
+        {
+            if (string.IsNullOrWhiteSpace(domain) || domain.Length > 253)
+                return false;
+
+            string[] labels = domain.Split('.');
+
+            if (labels.Length < 2)
+                return false;
+
+            foreach (string label in labels) {
+                if (label.Length == 0 || label.Length > 63)
+                    return false;
+
+                if (label[0] == '-' || label[^1] == '-')
+                    return false;
+
+                foreach (char c in label) {
+                    if (!char.IsLetterOrDigit(c) && c != '-')
+                        return false;
+                }
+            }
+
+            return true;
+        }
+    }
+    
+    #endregion
 }
