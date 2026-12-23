@@ -7,7 +7,7 @@ A lightweight cross-platform mail server written in C#/.NET that provides SMTP, 
 > [!NOTE]
 > **Beta Release**
 >
-> lsMailServer is currently in beta and under active development. Core mail services, SMTP relay functionality, REST API management, and the Web Administration UI are fully operational.
+> lsMailServer is currently in beta and under active development.
 
 ## Quick Start
 
@@ -36,32 +36,11 @@ A lightweight cross-platform mail server written in C#/.NET that provides SMTP, 
 >
 > All service bindings, listening ports, TLS certificates, protocol settings, Web Administration UI credentials, and REST API authentication settings are configurable through `Data\appsettings.json`.
 
-## Docker
+## Installation and Deployment
 
-Official Docker image:
+lsMailServer supports standalone execution, Windows services, Linux systemd services, and Docker deployment.
 
-```bash
-docker pull ivx675/lsmailserver:latest
-```
-
-Run the container:
-
-```bash
-docker run -d `
-  --name lsmailserver `
-  -p 25:25 `
-  -p 465:465 `
-  -p 110:110 `
-  -p 143:143 `
-  -p 995:995 `
-  -p 993:993 `
-  -p 5001:5001 `
-  ivx675/lsmailserver:latest
-```
-
-Docker Hub:
-
-https://hub.docker.com/r/ivx675/lsmailserver
+For installation instructions, configuration, Docker persistent storage, and upgrade procedures, see the [Installation and Deployment guide](https://github.com/ivx675/lsMailServer/wiki/Installation-and-Deployment).
 
 ## Screenshots
 
@@ -194,17 +173,6 @@ Full-featured mailbox management with modern synchronization and IMAP extensions
 - **UTF8=ACCEPT**
 - **UIDPLUS**
 
-### Deployment & Operation
-
-The current beta release can be run as a standalone console application, Windows service, or Docker container.
-
-- **Standalone Execution** using `lsMailServer.exe`
-- **Live Console Logging** with real-time protocol activity, diagnostics, warnings, and error reporting
-- **Windows Service Installation** using `_windows-install.bat`
-- **Windows Service Removal** using `_windows-uninstall.bat`
-- **Docker Container Support** using the official Docker image
-- **Cross-Platform Core** built on .NET
-
 ## Typical Use Cases
 
 - Self-hosted mail server deployments
@@ -219,8 +187,9 @@ The current beta release can be run as a standalone console application, Windows
 
 ## Source Code
 
-- GitHub Repository: https://github.com/ivx675/lsMailServer
-- Docker Hub: https://hub.docker.com/r/ivx675/lsmailserver
+- [GitHub Repository](https://github.com/ivx675/lsMailServer)
+- [Docker Hub](https://hub.docker.com/r/ivx675/lsmailserver)
+- [LumiSoft.Net](https://github.com/ivx675/LumiSoft.Net)
 
 ## License
 
