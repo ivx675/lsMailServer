@@ -409,42 +409,81 @@ namespace lsMailServer.Services
         /// <param name="eArgs">The event arguments containing the stored message stream, session state, and SMTP response.</param>
         private async Task MessageStoringCompleteAsync(SMTP_e_MessageStoringComplete eArgs)
         {
-            Mail_Message message;
-            try {
-                eArgs.Stream.Position = 0;
-                message = Mail_Message.ParseFromStream(eArgs.Stream,true,false);
-                eArgs.Stream.Position = 0;
-
-                // Per RFC 5322 §3.6 (Internet Message Format), only From and Date fields are strictly required
-                if(message.From == null) {
-                    eArgs.Response = new (550, new (5, 6, 0), "Message rejected: missing required 'From' header");
-                    return;
-                }
-                if(message.Date == null) {
-                    eArgs.Response = new (550, new (5, 6, 0), "Message rejected: missing required 'Date' header");
-                    return;
-                }
-            }
-            catch {
-                eArgs.Response = new (550, new (5, 6, 0), "Malformed message format or invalid headers.");
-                return;
-            }
-
-            if (message.Received?.Length > 20) {
-                eArgs.Response = new(550, new(5, 4, 6), "Routing loop detected.");
-                return;
-            }
+            Mail_Message message;            
 
             try {
-                var from = eArgs.Session.From!;                        
+                var from = eArgs.Session.From!;
+                
+                try {
+                    eArgs.Stream.Position = 0;
+                    message = Mail_Message.ParseFromStream(eArgs.Stream,true,false);
+                    eArgs.Stream.Position = 0;
+
+                    // Per RFC 5322 §3.6 (Internet Message Format), only From and Date fields are strictly required
+                    if(message.From == null) {                    
+                        eArgs.Response = new (550, new (5, 6, 0), "Message rejected: missing required 'From' header.");
+
+                        _logger.LogWarning(
+                            "SMTP message rejected: Missing From header. RemoteIp: {RemoteIp}, Session: {SessionId}.",
+                            eArgs.Session.RemoteEndPoint?.Address,
+                            eArgs.Session.ID);
+
+                        return;
+                    }
+                    if(message.Date == null) {
+                        eArgs.Response = new (550, new (5, 6, 0), "Message rejected: missing required 'Date' header.");
+
+                        _logger.LogWarning(
+                            "Message rejected: missing required 'Date' header. RemoteIp: {RemoteIp}, Session: {SessionId}.",
+                            eArgs.Session.RemoteEndPoint?.Address,
+                            eArgs.Session.ID);
+
+                        return;
+                    }
+                }
+                catch {
+                    eArgs.Response = new (550, new (5, 6, 0), "Malformed message format or invalid headers.");
+
+                    _logger.LogWarning(
+                            "Malformed message format or invalid headers. RemoteIp: {RemoteIp}, Session: {SessionId}.",
+                            eArgs.Session.RemoteEndPoint?.Address,
+                            eArgs.Session.ID);
+
+                    return;
+                }
+
+                if (message.Received?.Length > 20) {
+                    eArgs.Response = new(550, new(5, 4, 6), "Routing loop detected.");
+
+                    _logger.LogWarning(
+                            "Routing loop detected. RemoteIp: {RemoteIp}, Session: {SessionId}.",
+                            eArgs.Session.RemoteEndPoint?.Address,
+                            eArgs.Session.ID);
+
+                    return;
+                }
 
                 if(_validateDkimSignature && message.Header.Contains("DKIM-Signature")) {
                     var result = await DkimService.VerifySignatureAsync(eArgs.Stream);
                     if(!result.IsValid) {
-                        eArgs.Response = new (550, new (5, 7, 20), "DKIM signature verification failed.");
+                        eArgs.Response = new (550, new (5, 7, 20), "Message rejected: Invalid DKIM signature.");
+
+                        _logger.LogWarning(
+                            "Message rejected: Invalid DKIM signature. RemoteIp: {RemoteIp}, Session: {SessionId}.",
+                            eArgs.Session.RemoteEndPoint?.Address,
+                            eArgs.Session.ID);
+
                         return;
                     }
                 }
+
+                _logger.LogInformation(
+                    "SMTP message received. From: {From}, To: {To}, MessageId: {MessageId}, RemoteIp: {RemoteIp}, Session: {SessionId}.",
+                    from.Address?.ToString() ?? "",
+                    string.Join(", ", eArgs.Session.To.Select(x => x.Address.ToString())),
+                    message.MessageID,
+                    eArgs.Session.RemoteEndPoint?.Address,
+                    eArgs.Session.ID);
 
                 foreach(var recipient in eArgs.Session.To) {
                     string toAddress = recipient.Address.ToString();
@@ -518,8 +557,11 @@ namespace lsMailServer.Services
                     }
 
                     if (_serverMode == ServerMode.LocalOnly) {
-                        eArgs.Response = new(550, new(5, 7, 1), "Relay access denied.");
-                        return;
+                        _logger.LogWarning(
+                            "Unexpected external recipient '{Recipient}' in LocalOnly mode. RemoteIp: {RemoteIp}, Session: {SessionId}.",
+                            toAddress,
+                            eArgs.Session.RemoteEndPoint?.Address,
+                            eArgs.Session.ID);
                     }
                     // External recipient (relay)
                     else {
@@ -546,7 +588,7 @@ namespace lsMailServer.Services
                     "Error processing stored message from {RemoteIp} (Session: {SessionId}).",
                     eArgs.Session.RemoteEndPoint?.Address,
                     eArgs.Session.ID);
-                eArgs.Response = new (554, new (5,7,1), "Transaction failed: " + ex.Message);
+                eArgs.Response = new (554, new (5,7,1), "Temporary local processing error.");
             }
             finally{
                 await eArgs.Stream.DisposeAsync();
