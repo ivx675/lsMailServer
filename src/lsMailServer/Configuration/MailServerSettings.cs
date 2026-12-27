@@ -614,8 +614,11 @@ namespace lsMailServer.Configuration
                     existing.ImapServer.ListenEndpoints,
                     "ImapServer");
 
-                // Validate the effective Kestrel HTTPS certificate before saving.
+                // Validate certificates before saving configuration.
                 ValidateKestrelCertificate(incoming.Kestrel);
+                ValidateProtocolCertificates(incoming.SmtpServer, "SMTP");
+                ValidateProtocolCertificates(incoming.Pop3Server, "POP3");
+                ValidateProtocolCertificates(incoming.ImapServer, "IMAP");
 
                 string? directory = Path.GetDirectoryName(_settingsFilePath);
                 if (!string.IsNullOrEmpty(directory)) {
@@ -637,13 +640,11 @@ namespace lsMailServer.Configuration
         #region method ValidateKestrelCertificate
 
         /// <summary>
-        /// Validates the configured Kestrel HTTPS certificate by loading the PKCS#12 file
-        /// and verifying that it contains a private key and is currently valid.
+        /// Validates the configured Kestrel HTTPS certificate.
         /// </summary>
         /// <param name="settings">The Kestrel configuration to validate.</param>
         /// <exception cref="ArgumentException">
-        /// Thrown when the certificate path is missing, the certificate cannot be loaded,
-        /// or the certificate is unsuitable for HTTPS server authentication.
+        /// Thrown when the HTTPS certificate is missing or invalid.
         /// </exception>
         private void ValidateKestrelCertificate(KestrelSettings? settings)
         {
@@ -657,24 +658,99 @@ namespace lsMailServer.Configuration
                 ?? throw new ArgumentException(
                     "Kestrel HTTPS certificate is not configured.");
 
-            if (string.IsNullOrWhiteSpace(certificate.Path)) {
+            ValidateCertificate(
+                certificate.Path,
+                certificate.Password,
+                "Kestrel HTTPS");
+        }
+
+        #endregion
+
+        #region method ValidateProtocolCertificates
+
+        /// <summary>
+        /// Validates TLS certificates for enabled SMTP, POP3, or IMAP endpoints
+        /// configured to use explicit or implicit TLS.
+        /// </summary>
+        /// <param name="settings">The protocol server settings to validate.</param>
+        /// <param name="protocolName">The protocol name used in validation errors.</param>
+        /// <exception cref="ArgumentException">
+        /// Thrown when a TLS-enabled endpoint has a missing or invalid certificate.
+        /// </exception>
+        private void ValidateProtocolCertificates(
+            ProtocolServerSettingsBase settings,
+            string protocolName)
+        {
+            if (!settings.Enabled) {
+                return;
+            }
+
+            for (int i = 0; i < settings.ListenEndpoints.Count; i++) {
+                ListenEndpointSettings endpoint = settings.ListenEndpoints[i];
+
+                if (!string.Equals(
+                        endpoint.TlsMode,
+                        "Explicit",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(
+                        endpoint.TlsMode,
+                        "Implicit",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                string certificatePath = Path.Combine(
+                    AppContext.BaseDirectory,
+                    "Data",
+                    "Certificates",
+                    endpoint.CertFileName);
+
+                ValidateCertificate(
+                    certificatePath,
+                    endpoint.CertPassword,
+                    $"{protocolName} endpoint {endpoint.IP}:{endpoint.Port}");
+            }
+        }
+
+        #endregion
+
+        #region method ValidateCertificate
+
+        /// <summary>
+        /// Validates a PKCS#12 certificate by verifying that it can be loaded,
+        /// contains a private key, is currently valid, and permits TLS server authentication.
+        /// </summary>
+        /// <param name="path">The absolute or relative certificate file path.</param>
+        /// <param name="password">The password used to load the certificate.</param>
+        /// <param name="endpointName">The endpoint name used in validation errors.</param>
+        /// <exception cref="ArgumentException">
+        /// Thrown when the certificate path is missing, the certificate cannot be loaded,
+        /// or the certificate is unsuitable for TLS server authentication.
+        /// </exception>
+        private void ValidateCertificate(
+            string? path,
+            string? password,
+            string endpointName)
+        {
+            if (string.IsNullOrWhiteSpace(path)) {
                 throw new ArgumentException(
-                    "Kestrel HTTPS certificate path cannot be empty.");
+                    $"{endpointName}: Certificate file is not configured.");
             }
 
             try {
-                string path = certificate.Path.Trim().Trim('"');
+                string normalizedPath = path.Trim().Trim('"');
 
                 string fullPath = Path.GetFullPath(
-                    Path.IsPathRooted(path)
-                        ? path
+                    Path.IsPathRooted(normalizedPath)
+                        ? normalizedPath
                         : Path.Combine(
                             AppContext.BaseDirectory,
-                            path));
+                            normalizedPath));
 
                 using var cert = X509CertificateLoader.LoadPkcs12FromFile(
                     fullPath,
-                    certificate.Password);
+                    password);
 
                 if (!cert.HasPrivateKey) {
                     throw new CryptographicException(
@@ -708,8 +784,8 @@ namespace lsMailServer.Configuration
                 ex is ArgumentException)
             {
                 throw new ArgumentException(
-                    $"Invalid Kestrel HTTPS certificate: {ex.Message}",
-                    nameof(settings),
+                    $"{endpointName}: Invalid TLS certificate: {ex.Message}",
+                    nameof(path),
                     ex);
             }
         }
