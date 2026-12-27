@@ -661,7 +661,7 @@ namespace lsMailServer.Services
                     // Capture the raw configuration values from this specific child node for logging
                     var safeLogPayload = new {
                         HostName = listenEp.HostName,
-                        IP = listenEp.IP,
+                        IP = listenEp.IP.ToString(),
                         Port = listenEp.Port,
                         TlsMode = listenEp.TlsMode,
                         CertPassword = string.IsNullOrEmpty(listenEp.CertPassword) ? "[NOT SET]" : "[REDACTED]"

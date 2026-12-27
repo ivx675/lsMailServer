@@ -50,6 +50,11 @@ namespace lsMailServer
                 .SetBasePath(dataDir)
                 .AddJsonFile("appsettings.json", optional: true, reloadOnChange: true);
 
+            var certificateLoggerFactory = LoggerFactory.Create(logging =>
+            {
+                logging.AddConsole();
+            });
+
             builder.Services.Configure<MailServerSettings>(builder.Configuration);
             builder.Services.AddSingleton(new MailServerSettingsStore(appSettingsPath));
 
@@ -200,8 +205,8 @@ namespace lsMailServer
         #region static method OnSettingsChangedAsync
 
         /// <summary>
-        /// Handles live configuration reload notifications by updating DNS resolver settings
-        /// and restarting the inbound SMTP, POP3, and IMAP protocol listeners in a serialized manner.
+        /// Handles live configuration changes by updating DNS resolver settings, reloading Kestrel HTTPS certificates,
+        /// and restarting the SMTP, POP3, and IMAP protocol listeners in a serialized manner.
         /// </summary>
         /// <param name="services">The root <see cref="IServiceProvider"/> used to resolve configuration, loggers, and hosted protocol services.</param>
         /// <returns>A <see cref="Task"/> representing the asynchronous configuration reload operation.</returns>

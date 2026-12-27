@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading;
@@ -612,6 +614,9 @@ namespace lsMailServer.Configuration
                     existing.ImapServer.ListenEndpoints,
                     "ImapServer");
 
+                // Validate the effective Kestrel HTTPS certificate before saving.
+                ValidateKestrelCertificate(incoming.Kestrel);
+
                 string? directory = Path.GetDirectoryName(_settingsFilePath);
                 if (!string.IsNullOrEmpty(directory)) {
                     Directory.CreateDirectory(directory);
@@ -624,6 +629,88 @@ namespace lsMailServer.Configuration
             }
             finally {
                 _ioLock.Release();
+            }
+        }
+
+        #endregion
+
+        #region method ValidateKestrelCertificate
+
+        /// <summary>
+        /// Validates the configured Kestrel HTTPS certificate by loading the PKCS#12 file
+        /// and verifying that it contains a private key and is currently valid.
+        /// </summary>
+        /// <param name="settings">The Kestrel configuration to validate.</param>
+        /// <exception cref="ArgumentException">
+        /// Thrown when the certificate path is missing, the certificate cannot be loaded,
+        /// or the certificate is unsuitable for HTTPS server authentication.
+        /// </exception>
+        private void ValidateKestrelCertificate(KestrelSettings? settings)
+        {
+            HttpsEndpointSettings? https = settings?.Endpoints?.Https;
+
+            if (https == null) {
+                return;
+            }
+
+            CertificateReference certificate = https.Certificate
+                ?? throw new ArgumentException(
+                    "Kestrel HTTPS certificate is not configured.");
+
+            if (string.IsNullOrWhiteSpace(certificate.Path)) {
+                throw new ArgumentException(
+                    "Kestrel HTTPS certificate path cannot be empty.");
+            }
+
+            try {
+                string path = certificate.Path.Trim().Trim('"');
+
+                string fullPath = Path.GetFullPath(
+                    Path.IsPathRooted(path)
+                        ? path
+                        : Path.Combine(
+                            AppContext.BaseDirectory,
+                            path));
+
+                using var cert = X509CertificateLoader.LoadPkcs12FromFile(
+                    fullPath,
+                    certificate.Password);
+
+                if (!cert.HasPrivateKey) {
+                    throw new CryptographicException(
+                        "Certificate does not contain a private key.");
+                }
+
+                DateTime now = DateTime.UtcNow;
+
+                if (now < cert.NotBefore.ToUniversalTime() ||
+                    now > cert.NotAfter.ToUniversalTime())
+                {
+                    throw new CryptographicException(
+                        "Certificate is not currently valid.");
+                }
+
+                foreach (X509Extension extension in cert.Extensions) {
+                    if (extension is X509EnhancedKeyUsageExtension eku &&
+                        !eku.EnhancedKeyUsages.Cast<Oid>().Any(oid =>
+                            oid.Value == "1.3.6.1.5.5.7.3.1" ||
+                            oid.Value == "2.5.29.37.0"))
+                    {
+                        throw new CryptographicException(
+                            "Certificate does not permit TLS server authentication.");
+                    }
+                }
+            }
+            catch (Exception ex) when (
+                ex is IOException ||
+                ex is UnauthorizedAccessException ||
+                ex is CryptographicException ||
+                ex is ArgumentException)
+            {
+                throw new ArgumentException(
+                    $"Invalid Kestrel HTTPS certificate: {ex.Message}",
+                    nameof(settings),
+                    ex);
             }
         }
 
