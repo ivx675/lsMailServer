@@ -11,7 +11,7 @@ namespace lsMailServer.Logging
         #region class CustomLogger
 
         /// <summary>
-        /// Category-scoped <see cref="ILogger"/> implementation that forwards log records to the live buffer and persists warnings and errors.
+        /// Category-scoped <see cref="ILogger"/> implementation that forwards log records to the live buffer and persists.
         /// </summary>
         private sealed class CustomLogger : ILogger
         {
@@ -75,7 +75,7 @@ namespace lsMailServer.Logging
 
                 _liveBuffer.Add(timestamp, logLevel, _category, message, detail);
 
-                if (logLevel >= LogLevel.Warning) {
+                if (logLevel >= LogLevel.Information) {
                     var entry = new LogEntryDto(
                         Id: 0,
                         Timestamp: timestamp,

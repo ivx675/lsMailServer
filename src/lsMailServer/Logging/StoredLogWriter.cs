@@ -5,7 +5,7 @@ using System.Text.Json;
 namespace lsMailServer.Logging 
 {
     /// <summary>
-    /// Appends warning and error log entries as newline-delimited JSON (NDJSON) to daily log files on disk.
+    /// Appends log entries as newline-delimited JSON (NDJSON) to daily log files on disk.
     /// </summary>
     public sealed class StoredLogWriter : IStoredLogWriter
     {
@@ -39,7 +39,7 @@ namespace lsMailServer.Logging
             if (!ShouldPersist(entry.Level))
                 return;
 
-            string fileName = $"errors-{entry.Timestamp.ToUniversalTime():yyyy-MM-dd}.log";
+            string fileName = $"log-{entry.Timestamp.ToUniversalTime():yyyy-MM-dd}.log";
             string fullPath = Path.Combine(_logDirectory, fileName);
             string jsonLine = JsonSerializer.Serialize(entry, SerializerOptions) + Environment.NewLine;
 
@@ -56,16 +56,16 @@ namespace lsMailServer.Logging
         #region method ShouldPersist
 
         /// <summary>
-        /// Determines whether a log level name represents <see cref="LogLevel.Warning"/> or a more severe level.
+        /// Determines whether a log level name represents <see cref="LogLevel.Information"/> or a more severe level.
         /// </summary>
         /// <param name="level">The log level name to parse.</param>
-        /// <returns><see langword="true"/> if the level is valid and at least <see cref="LogLevel.Warning"/>; otherwise <see langword="false"/>.</returns>
+        /// <returns><see langword="true"/> if the level is valid and at least <see cref="LogLevel.Information"/>; otherwise <see langword="false"/>.</returns>
         private static bool ShouldPersist(string level)
         {
             if (!Enum.TryParse<LogLevel>(level, ignoreCase: true, out var parsed))
                 return false;
 
-            return parsed >= LogLevel.Warning;
+            return parsed >= LogLevel.Information;
         }
 
         #endregion

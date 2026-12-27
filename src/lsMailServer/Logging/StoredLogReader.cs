@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace lsMailServer.Logging 
 {
     /// <summary>
-    /// Reads and filters persisted warning and error NDJSON log files from the configured log directory.
+    /// Reads and filters persisted NDJSON log files from the configured log directory.
     /// </summary>
     public sealed class StoredLogReader : IStoredLogReader
     {
@@ -23,7 +23,7 @@ namespace lsMailServer.Logging
         #region method GetFiles
 
         /// <summary>
-        /// Lists matching <c>errors-*.log</c> files ordered by most recent UTC write time first.
+        /// Lists matching <c>log-*.log</c> files ordered by most recent UTC write time first.
         /// </summary>
         /// <returns>An array of <see cref="StoredLogFileDto"/> descriptors, or an empty array if the directory does not exist.</returns>
         public IReadOnlyList<StoredLogFileDto> GetFiles()
@@ -32,7 +32,7 @@ namespace lsMailServer.Logging
                 return Array.Empty<StoredLogFileDto>();
 
             return new DirectoryInfo(_logDirectory)
-                .GetFiles("errors-*.log")
+                .GetFiles("log-*.log")
                 .OrderByDescending(f => f.LastWriteTimeUtc)
                 .Select(f => new StoredLogFileDto(f.Name, f.Length, f.LastWriteTimeUtc))
                 .ToArray();
