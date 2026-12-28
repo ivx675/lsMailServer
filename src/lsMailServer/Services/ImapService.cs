@@ -1240,14 +1240,15 @@ namespace lsMailServer.Services
         #region method StartAsync
 
         /// <summary>
-        /// Applies current <c>ImapServer</c> configuration settings, initializes TLS listen endpoints, and starts the IMAP server.
+        /// Asynchronously applies the current <c>ImapServer</c> configuration, initializes TLS listen endpoints,
+        /// and starts the IMAP server.
         /// </summary>
-        /// <param name="cancellationToken">A token that signals when the start operation should be canceled.</param>
-        /// <returns>A completed <see cref="Task"/> once the IMAP server has been configured and started.</returns>
-        public Task StartAsync(CancellationToken cancellationToken)
+        /// <param name="cancellationToken">A cancellation token provided by the hosting infrastructure.</param>
+        /// <returns>A <see cref="Task"/> that completes when the IMAP server has been configured and started.</returns>
+        public async Task StartAsync(CancellationToken cancellationToken)
         {
             if (_imapServer.IsRunning) {
-                _imapServer.Stop();
+                await _imapServer.StopAsync();
             }            
 
             var generalSettings = _configuration.GetSection("General").Get<GeneralSettings>() ?? new();
@@ -1255,11 +1256,9 @@ namespace lsMailServer.Services
 
             if (generalSettings.ServerMode == ServerMode.AuthenticatedRelayOnly || generalSettings.ServerMode == ServerMode.Gateway) {
                 _logger.LogInformation("IMAP server not started because General:ServerMode is '{ServerMode}'.", generalSettings.ServerMode);
-                return Task.CompletedTask;
             }
             if (!settings.Enabled) {
                 _logger.LogInformation("IMAP server is disabled in configuration.");
-                return Task.CompletedTask;
             }
 
             var imapEndpoints = new List<TCP_ServerEndpoint>();
@@ -1315,11 +1314,9 @@ namespace lsMailServer.Services
             _imapServer.MaxConnections = settings.MaxConnections;
             _imapServer.MaxConnectionsPerIP = settings.MaxConnectionsPerIP;
             _imapServer.ListenEndpoints = imapEndpoints.ToArray();
-            _imapServer.Start();
+            await _imapServer.StartAsync();
 
             _logger.LogInformation("IMAP server started.");
-
-            return Task.CompletedTask;
         }
 
         #endregion
@@ -1327,18 +1324,16 @@ namespace lsMailServer.Services
         #region method StopAsync
 
         /// <summary>
-        /// Stops the IMAP server listener while allowing active sessions to finish gracefully.
+        /// Asynchronously stops the IMAP server listener while allowing active sessions to finish gracefully.
         /// </summary>
-        /// <param name="cancellationToken">A token that signals when the stop operation should be canceled.</param>
-        /// <returns>A completed <see cref="Task"/> once the IMAP server listener has stopped.</returns>
-        public Task StopAsync(CancellationToken cancellationToken)
+        /// <param name="cancellationToken">A cancellation token provided by the hosting infrastructure.</param>
+        /// <returns>A <see cref="Task"/> that completes when the IMAP server listener has stopped.</returns>
+        public async Task StopAsync(CancellationToken cancellationToken)
         {
             if(_imapServer.IsRunning) {
-                _imapServer.Stop();
+                await _imapServer.StopAsync();
                 _logger.LogInformation("IMAP server stopped.");
             }
-
-            return Task.CompletedTask;
         }
 
         #endregion

@@ -603,14 +603,15 @@ namespace lsMailServer.Services
         #region method StartAsync
 
         /// <summary>
-        /// Applies current <c>SmtpServer</c> configuration settings, initializes TLS listen endpoints, and starts the SMTP server.
+        /// Asynchronously applies the current <c>SmtpServer</c> configuration, initializes TLS listen endpoints,
+        /// and starts the SMTP server.
         /// </summary>
-        /// <param name="cancellationToken">A token that signals when the start operation should be canceled.</param>
-        /// <returns>A completed <see cref="Task"/> once the SMTP server has been configured and started.</returns>
-        public Task StartAsync(CancellationToken cancellationToken)
+        /// <param name="cancellationToken">A cancellation token provided by the hosting infrastructure.</param>
+        /// <returns>A <see cref="Task"/> that completes when the SMTP server has been configured and started.</returns>
+        public async Task StartAsync(CancellationToken cancellationToken)
         {
             if (_smtpServer.IsRunning) {
-                _smtpServer.Stop();
+                await _smtpServer.StopAsync();
             }
 
             var generalSettings = _configuration.GetSection("General").Get<GeneralSettings>() ?? new();
@@ -618,7 +619,6 @@ namespace lsMailServer.Services
 
             if (!settings.Enabled) {
                 _logger.LogInformation("SMTP server is disabled in configuration.");
-                return Task.CompletedTask;
             }
 
             _validateSender = settings.EnableSenderValidation;
@@ -679,11 +679,9 @@ namespace lsMailServer.Services
             _smtpServer.MaxConnectionsPerIP = settings.MaxConnectionsPerIP;
             _smtpServer.MaxMessageSize = (int)Math.Min(settings.MaxMessageSize, int.MaxValue);
             _smtpServer.ListenEndpoints = smtpEndpoints.ToArray();
-            _smtpServer.Start();
+            await _smtpServer.StartAsync();
 
             _logger.LogInformation("SMTP server started.");
-
-            return Task.CompletedTask;
         }
 
         #endregion
@@ -691,18 +689,16 @@ namespace lsMailServer.Services
         #region method StopAsync
 
         /// <summary>
-        /// Stops the SMTP server listener while allowing active sessions to finish gracefully.
+        /// Asynchronously stops the SMTP server listener while allowing active sessions to finish gracefully.
         /// </summary>
-        /// <param name="cancellationToken">A token that signals when the stop operation should be canceled.</param>
-        /// <returns>A completed <see cref="Task"/> once the SMTP server listener has stopped.</returns>
-        public Task StopAsync(CancellationToken cancellationToken)
+        /// <param name="cancellationToken">A cancellation token provided by the hosting infrastructure.</param>
+        /// <returns>A <see cref="Task"/> that completes when the SMTP server listener has stopped.</returns>
+        public async Task StopAsync(CancellationToken cancellationToken)
         {
             if (_smtpServer.IsRunning) {
-                _smtpServer.Stop();
+                await _smtpServer.StopAsync();
                 _logger.LogInformation("SMTP server stopped.");
             }
-
-            return Task.CompletedTask;
         }
 
         #endregion

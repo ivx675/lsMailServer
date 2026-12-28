@@ -307,14 +307,15 @@ namespace lsMailServer.Services
         #region method StartAsync
 
         /// <summary>
-        /// Applies current <c>Pop3Server</c> configuration settings, initializes TLS listen endpoints, and starts the POP3 server.
+        /// Asynchronously applies the current <c>Pop3Server</c> configuration, initializes TLS listen endpoints,
+        /// and starts the POP3 server.
         /// </summary>
-        /// <param name="cancellationToken">A token that signals when the start operation should be canceled.</param>
-        /// <returns>A completed <see cref="Task"/> once the POP3 server has been configured and started.</returns>
-        public Task StartAsync(CancellationToken cancellationToken)
+        /// <param name="cancellationToken">A cancellation token provided by the hosting infrastructure.</param>
+        /// <returns>A <see cref="Task"/> that completes when the POP3 server has been configured and started.</returns>
+        public async Task StartAsync(CancellationToken cancellationToken)
         {
             if (_pop3Server.IsRunning) {
-                _pop3Server.Stop();
+                await _pop3Server.StopAsync();
             }            
 
             var generalSettings = _configuration.GetSection("General").Get<GeneralSettings>() ?? new();
@@ -322,11 +323,9 @@ namespace lsMailServer.Services
 
             if (generalSettings.ServerMode == ServerMode.AuthenticatedRelayOnly || generalSettings.ServerMode == ServerMode.Gateway) {
                 _logger.LogInformation("POP3 server not started because General:ServerMode is '{ServerMode}'.", generalSettings.ServerMode);
-                return Task.CompletedTask;
             }
             if (!settings.Enabled) {
                 _logger.LogInformation("POP3 server is disabled in configuration.");
-                return Task.CompletedTask;
             }
 
             var pop3Endpoints = new List<TCP_ServerEndpoint>();
@@ -382,11 +381,9 @@ namespace lsMailServer.Services
             _pop3Server.MaxConnections = settings.MaxConnections;
             _pop3Server.MaxConnectionsPerIP = settings.MaxConnectionsPerIP;            
             _pop3Server.ListenEndpoints = pop3Endpoints.ToArray();
-            _pop3Server.Start();
+            await _pop3Server.StartAsync();
 
             _logger.LogInformation("POP3 server started.");
-
-            return Task.CompletedTask;
         }
 
         #endregion
@@ -394,18 +391,16 @@ namespace lsMailServer.Services
         #region method StopAsync
 
         /// <summary>
-        /// Stops the POP3 server listener while allowing active sessions to finish gracefully.
+        /// Asynchronously stops the POP3 server listener while allowing active sessions to finish gracefully.
         /// </summary>
-        /// <param name="cancellationToken">A token that signals when the stop operation should be canceled.</param>
-        /// <returns>A completed <see cref="Task"/> once the POP3 server listener has stopped.</returns>
-        public Task StopAsync(CancellationToken cancellationToken)
+        /// <param name="cancellationToken">A cancellation token provided by the hosting infrastructure.</param>
+        /// <returns>A <see cref="Task"/> that completes when the POP3 server listener has stopped.</returns>
+        public async Task StopAsync(CancellationToken cancellationToken)
         {
             if (_pop3Server.IsRunning) {
-                _pop3Server.Stop();
+                await _pop3Server.StopAsync();
                 _logger.LogInformation("POP3 server stopped.");
             }
-
-            return Task.CompletedTask;
         }
 
         #endregion
