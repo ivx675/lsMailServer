@@ -595,9 +595,6 @@
                         <div class="flex items-center space-x-2.5">
                             <i class="fa-solid fa-lock text-amber-400"></i>
                             <h2 class="font-bold text-sm text-slate-100">TLS Certificates &amp; Kestrel HTTPS (Web UI &amp; REST API)</h2>
-                            <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                                Restart required for Kestrel changes
-                            </span>
                         </div>
                         <span class="text-[11px] font-mono text-slate-500">Data/Certificates / Kestrel</span>
                     </div>
@@ -3179,7 +3176,7 @@
                                                onchange="updateProtocolProp('${meta.key}', 'enableSenderValidation', this.checked)"
                                                class="w-4 h-4 rounded bg-slate-900 border-slate-700 text-blue-600 focus:ring-blue-500">
                                         <div>
-                                            <span class="text-xs font-medium text-slate-200 block">Sender Validation (PTR / SPF)</span>
+                                            <span class="text-xs font-medium text-slate-200 block">Sender Validation (SPF -> MX -> Domain)</span>
                                             <span class="text-[11px] text-slate-500 block">EnableSenderValidation</span>
                                         </div>
                                     </label>
@@ -3249,9 +3246,6 @@
                                 <div class="flex items-center space-x-2.5">
                                     <i class="fa-solid ${meta.icon} ${meta.badgeColor}"></i>
                                     <h2 class="font-bold text-sm text-slate-100">${meta.title}</h2>
-                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                                        Restart required for port changes
-                                    </span>
                                 </div>
                                 <div class="flex items-center space-x-4">
                                     <label class="inline-flex items-center space-x-2 cursor-pointer select-none">
