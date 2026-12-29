@@ -317,7 +317,7 @@ namespace lsMailServer.Services
                 return Array.Empty<string>();
             }
 
-            await using var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly;");
+            await using var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadOnly;Pooling=False");
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
             const string query = "SELECT folder_name FROM Subscriptions;";
@@ -354,7 +354,7 @@ namespace lsMailServer.Services
             Directory.CreateDirectory(userDir);
             string dbPath = Path.Combine(userDir, "userdata.db");
 
-            await using var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadWriteCreate;Cache=Shared;");
+            await using var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadWriteCreate;Pooling=False");
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
             await using (var createCmd = new SqliteCommand(
@@ -396,7 +396,7 @@ namespace lsMailServer.Services
             Directory.CreateDirectory(userDir);
             string dbPath = Path.Combine(userDir, "userdata.db");
 
-            await using var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadWriteCreate;Cache=Shared;");
+            await using var connection = new SqliteConnection($"Data Source={dbPath};Mode=ReadWriteCreate;Pooling=False");
             await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
             await using (var createCmd = new SqliteCommand(
@@ -1331,7 +1331,7 @@ namespace lsMailServer.Services
         {
             string dbPath = Path.Combine(userFolderPath, "_cache.db");
 
-            var connection = new SqliteConnection($"Data Source={dbPath}");
+            var connection = new SqliteConnection($"Data Source={dbPath};Pooling=False");
             connection.Open();
 
             return connection;
