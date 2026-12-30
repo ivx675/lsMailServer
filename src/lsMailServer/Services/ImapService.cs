@@ -160,7 +160,7 @@ namespace lsMailServer.Services
                 if (_logger.IsEnabled(LogLevel.Debug)) {
                     _logger.LogDebug(
                         entry.Exception,
-                        "SMTP protocol error (Session: {SessionId}, Remote: {RemoteEp}, User: {User}): {Text}",
+                        "IMAP protocol error (Session: {SessionId}, Remote: {RemoteEp}, User: {User}): {Text}",
                         entry.ID,
                         remoteEp,
                         entry.UserIdentity?.Name ?? "-",
